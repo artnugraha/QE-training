@@ -1,0 +1,194 @@
+% ======================================================================
+%  Preamble: Catatan Kuliah DFT dan Quantum ESPRESSO
+% ======================================================================
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[indonesian, provide=*]{babel}
+\hyphenpenalty=10000
+\exhyphenpenalty=10000
+
+\usepackage[a4paper, top=2.6cm, bottom=2.8cm, inner=2.7cm, outer=2.7cm,
+            headheight=14pt]{geometry}
+\usepackage{microtype}
+\usepackage{amsmath, amssymb, amsthm, mathtools, bm}
+\usepackage{upgreek}
+\usepackage{newunicodechar}
+\newunicodechar{Γ}{\ensuremath{\Gamma}}
+\newunicodechar{Δ}{\ensuremath{\Delta}}
+\newunicodechar{Λ}{\ensuremath{\Lambda}}
+\usepackage[separate-uncertainty=true, per-mode=symbol]{siunitx}
+\sisetup{group-digits=false}
+\DeclareSIUnit{\Ry}{Ry}
+\DeclareSIUnit{\bohr}{bohr}
+\DeclareSIUnit{\Hartree}{Ha}
+\DeclareSIUnit{\angstrom}{\text{Å}}
+\usepackage[version=4]{mhchem}
+\usepackage{graphicx}
+\usepackage{booktabs, tabularx, multirow, array, longtable}
+\usepackage{caption, subcaption}
+\captionsetup{font=small, labelfont=bf, labelsep=period, format=hang, margin=4pt}
+\usepackage{enumitem}
+\setlist{itemsep=2pt, topsep=4pt}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, calc, shapes.geometric, shapes.misc,
+                decorations.pathreplacing, decorations.markings, patterns, 3d,
+                fit, backgrounds, matrix}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage[most]{tcolorbox}
+\usepackage{listings}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage[numbers, sort&compress]{natbib}
+\usepackage[hidelinks, pdfusetitle, bookmarksnumbered]{hyperref}
+\usepackage[nameinlink, noabbrev]{cleveref}
+
+% ------------------------------------------------------------- warna (Okabe–Ito)
+\definecolor{oiblue}{HTML}{0072B2}
+\definecolor{oiorange}{HTML}{E69F00}
+\definecolor{oigreen}{HTML}{009E73}
+\definecolor{oired}{HTML}{D55E00}
+\definecolor{oisky}{HTML}{56B4E9}
+\definecolor{oipurple}{HTML}{CC79A7}
+\definecolor{oiyellow}{HTML}{F0E442}
+\definecolor{boxgrey}{HTML}{F4F4F4}
+\definecolor{codegrey}{HTML}{5A5A5A}
+
+% ------------------------------------------------------------- cleveref (Indonesia)
+\crefname{chapter}{Bab}{Bab}
+\Crefname{chapter}{Bab}{Bab}
+\crefname{section}{Subbab}{Subbab}
+\Crefname{section}{Subbab}{Subbab}
+\crefname{subsection}{Subbab}{Subbab}
+\crefname{figure}{Gambar}{Gambar}
+\Crefname{figure}{Gambar}{Gambar}
+\crefname{table}{Tabel}{Tabel}
+\Crefname{table}{Tabel}{Tabel}
+\crefname{equation}{Pers.}{Pers.}
+\Crefname{equation}{Persamaan}{Persamaan}
+\creflabelformat{equation}{(#2#1#3)}
+\crefname{appendix}{Lampiran}{Lampiran}
+\crefname{listing}{Input}{Input}
+\crefname{lstlisting}{Input}{Input}
+\Crefname{lstlisting}{Input}{Input}
+\crefname{part}{Bagian}{Bagian}
+\crefname{exercise}{Latihan}{Latihan}
+
+% ------------------------------------------------------------- judul bab dan header
+\titleformat{\chapter}[display]
+  {\normalfont\bfseries\Huge}{\large\scshape\color{oiblue}Bab~\thechapter}{4pt}{}
+  [\vspace{2pt}{\color{oiblue}\titlerule[0.8pt]}]
+\titlespacing*{\chapter}{0pt}{-10pt}{22pt}
+\titleformat{\section}{\normalfont\Large\bfseries}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\normalfont\large\bfseries}{\thesubsection}{0.8em}{}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[LE]{\small\thepage\quad\leftmark}
+\fancyhead[RO]{\small\rightmark\quad\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\chaptermark}[1]{\markboth{Bab~\thechapter.\ #1}{}}
+\renewcommand{\sectionmark}[1]{\markright{\thesection\ #1}}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\small\thepage}\renewcommand{\headrulewidth}{0pt}}
+
+% ------------------------------------------------------------- listing input QE
+\lstdefinelanguage{qe}{
+  morekeywords=[1]{&CONTROL,&SYSTEM,&ELECTRONS,&IONS,&CELL,&BANDS,&DOS,&PROJWFC,&INPUTPP,&PLOT,
+                   &control,&system,&electrons,&ions,&cell},
+  morekeywords=[2]{ATOMIC_SPECIES,ATOMIC_POSITIONS,K_POINTS,CELL_PARAMETERS,OCCUPATIONS},
+  morecomment=[l]{!},
+  morestring=[b]',
+  sensitive=true,
+  alsoletter={&_},
+}
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=[1]\bfseries\color{oiblue},
+  keywordstyle=[2]\bfseries\color{oired},
+  commentstyle=\itshape\color{codegrey},
+  stringstyle=\color{oigreen!70!black},
+  columns=fullflexible, keepspaces=true,
+  breaklines=true, breakatwhitespace=true,
+  showstringspaces=false, upquote=true,
+  numbers=none, tabsize=2,
+  literate={Å}{{\AA}}1 {–}{{--}}1 {×}{{$\times$}}1 {≈}{{$\approx$}}1 {Γ}{{$\Gamma$}}1,
+}
+\lstdefinestyle{bash}{language=bash, keywordstyle=\color{oiblue}\bfseries,
+  morekeywords={mpirun,pw.x,bands.x,dos.x,projwfc.x,pp.x,average.x,ld1.x}}
+\lstdefinestyle{py}{language=Python, keywordstyle=\color{oiblue}\bfseries,
+  commentstyle=\itshape\color{codegrey}, stringstyle=\color{oigreen!70!black}}
+
+% kotak input QE (judul = nama file)
+\newtcblisting{qeinput}[2][]{
+  enhanced, breakable, listing only,
+  listing options={language=qe},
+  colback=boxgrey, colframe=oiblue!70!black, boxrule=0.5pt, arc=1.5pt,
+  left=4pt, right=4pt, top=2pt, bottom=2pt,
+  title={\ttfamily\small #2}, fonttitle=\small, coltitle=white,
+  colbacktitle=oiblue!80!black, #1}
+\newcommand{\qefile}[2][]{%
+  \tcbinputlisting{enhanced, breakable, listing only,
+  listing options={language=qe, #1},
+  colback=boxgrey, colframe=oiblue!70!black, boxrule=0.5pt, arc=1.5pt,
+  left=4pt, right=4pt, top=2pt, bottom=2pt,
+  title={\ttfamily\small\detokenize{#2}}, fonttitle=\small, coltitle=white,
+  colbacktitle=oiblue!80!black, listing file={inputs/#2}}}
+\newtcblisting{shell}[1][]{
+  enhanced, listing only, listing options={style=bash},
+  colback=black!3, colframe=black!40, boxrule=0.4pt, arc=1.5pt,
+  left=4pt, right=4pt, top=1pt, bottom=1pt, #1}
+
+% kotak catatan praktis, intisari, dan peringatan
+\newtcolorbox{catatan}[1][Catatan praktis]{
+  enhanced, breakable, colback=oigreen!6, colframe=oigreen!70!black,
+  boxrule=0.5pt, arc=1.5pt, left=5pt, right=5pt, top=3pt, bottom=3pt,
+  fonttitle=\bfseries\small, title={#1}}
+\newtcolorbox{intisari}[1][Intisari]{
+  enhanced, breakable, colback=oiblue!5, colframe=oiblue!70!black,
+  boxrule=0.5pt, arc=1.5pt, left=5pt, right=5pt, top=3pt, bottom=3pt,
+  fonttitle=\bfseries\small, title={#1}}
+\newtcolorbox{awas}[1][Perhatian]{
+  enhanced, breakable, colback=oiorange!8, colframe=oiorange!80!black,
+  boxrule=0.5pt, arc=1.5pt, left=5pt, right=5pt, top=3pt, bottom=3pt,
+  fonttitle=\bfseries\small, title={#1}}
+
+% latihan di akhir bab
+\newcounter{exercise}[chapter]
+\renewcommand{\theexercise}{\thechapter.\arabic{exercise}}
+\newenvironment{latihan}{%
+  \section*{Latihan}\addcontentsline{toc}{section}{Latihan}%
+  \begin{enumerate}[label=\textbf{\thechapter.\arabic*}, leftmargin=*, itemsep=4pt]}
+  {\end{enumerate}}
+
+% ------------------------------------------------------------- makro notasi
+\newcommand{\vr}{\mathbf{r}}
+\newcommand{\vR}{\mathbf{R}}
+\newcommand{\vk}{\mathbf{k}}
+\newcommand{\vG}{\mathbf{G}}
+\newcommand{\vq}{\mathbf{q}}
+\newcommand{\dd}{\,\mathrm{d}}
+\newcommand{\ii}{\mathrm{i}}
+\newcommand{\ee}{\mathrm{e}}
+\newcommand{\Exc}{E_\mathrm{xc}}
+\newcommand{\vxc}{v_\mathrm{xc}}
+\newcommand{\vext}{v_\mathrm{ext}}
+\newcommand{\veff}{v_\mathrm{eff}}
+\newcommand{\vH}{v_\mathrm{H}}
+\newcommand{\EF}{E_\mathrm{F}}
+\newcommand{\Ecut}{E_\mathrm{cut}}
+\newcommand{\Eads}{E_\mathrm{ads}}
+\newcommand{\eng}[1]{\textit{#1}}  % istilah bahasa Inggris
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\kw}[1]{\texttt{\detokenize{#1}}} % kata kunci input QE
+\newcommand{\MoS}{\ce{MoS2}}
+\DeclareMathOperator{\Tr}{Tr}
+
+\AtBeginDocument{\renewcommand{\bibname}{Daftar Pustaka}}
+\setlength{\emergencystretch}{3em}
+\tolerance=1500
+\setcounter{tocdepth}{1}
+\setcounter{secnumdepth}{2}
+\graphicspath{{figures/}}
+\numberwithin{equation}{chapter}
+\input{numbers}

@@ -1,0 +1,162 @@
+\chapter{Pascaproses: Pita, DOS, dan PDOS}\label{ch:pascaproses}
+
+\begin{intisari}[Tujuan bab]
+Menghitung struktur pita sepanjang jalur simetri tinggi, rapat keadaan total (DOS) dan terproyeksi
+(PDOS), muatan Löwdin, serta besaran ruang riil seperti kerapatan dan potensial elektrostatik.
+\end{intisari}
+
+\section{Struktur pita}
+
+Struktur pita memerlukan nilai eigen pada titik-$\vk$ sepanjang garis di BZ, bukan pada grid seragam.
+Karena kerapatan sudah diketahui dari SCF, kita cukup menyelesaikan persamaan Kohn--Sham
+\emph{sekali} pada titik-titik tersebut (tanpa iterasi). Langkahnya:
+
+\begin{enumerate}
+\item \textbf{SCF} seperti biasa (\cref{ch:input}).
+\item \textbf{\code{pw.x} dengan \kw{calculation = 'bands'}}: input sama, ditambah \kw{nbnd} (agar pita
+  konduksi ikut dihitung) dan jalur titik-$\vk$:
+\begin{qeinput}{si\_bands.in (kartu K\_POINTS)}
+K_POINTS crystal_b
+6
+  0.500 0.500 0.500  40 ! L
+  0.000 0.000 0.000  45 ! G
+  0.500 0.000 0.500  20 ! X
+  0.500 0.250 0.750  15 ! W
+  0.375 0.375 0.750  45 ! K
+  0.000 0.000 0.000   1 ! G
+\end{qeinput}
+  Pada format \texttt{crystal\_b}, angka keempat adalah jumlah titik pada segmen \emph{berikutnya}.
+  Agar kerapatan titik seragam, pilih angka ini sebanding dengan panjang segmen.
+\item \textbf{\code{bands.x}} menyusun pita dan menulis file \texttt{*.gnu} (dua kolom: koordinat jalur
+  dalam satuan $2\pi/a$, energi dalam eV) serta mencetak koordinat titik simetri tinggi:
+\begin{qeinput}{si\_bandsx.in}
+&BANDS
+  prefix  = 'si'
+  outdir  = './tmp'
+  filband = 'si_bands.dat'
+/
+\end{qeinput}
+\end{enumerate}
+
+\begin{figure}[t]
+\centering
+\includegraphics{si_bands_dos}
+\caption{(a) Struktur pita Si (PBE) sepanjang L--Γ--X--W--K--Γ. Pita valensi berwarna biru dan pita konduksi berwarna
+oranye. Panah menunjukkan transisi tak langsung dari VBM di Γ ke CBM di sekitar 85\% jalur Γ--X.
+(b) DOS total (abu-abu) dan PDOS orbital s dan p (jumlah kedua atom) dari perhitungan \code{nscf}
+$16\times16\times16$ dengan metode tetrahedron. Energi diacu ke VBM.}
+\label{fig:si-bands}
+\end{figure}
+
+\Cref{fig:si-bands}a adalah hasilnya. Beberapa ciri yang dikenal dari buku teks fisika zat padat
+terlihat jelas: VBM berada di Γ dengan tiga pita (triply degenerate, tanpa spin--orbit), CBM berada
+di sepanjang Γ--X pada sekitar 85\% jarak menuju X (lembah $\Delta$), dan lebar pita valensi sekitar
+\SI{12}{\electronvolt}. Celah pita tak langsung PBE adalah \SI{0.61}{\electronvolt}, sekitar setengah
+dari nilai eksperimen \SI{1.17}{\electronvolt}. Ini adalah ``masalah celah pita'' DFT yang dibahas pada
+\cref{sec:eigen-ks}.
+
+\begin{awas}[Celah pita dari SCF vs dari jalur pita]
+Celah pita yang dihitung dari grid SCF (misalnya $8\times8\times8$) bisa lebih besar daripada celah
+sebenarnya karena grid mungkin tidak memuat titik CBM. Untuk Si, CBM berada di titik umum pada Γ--X.
+Tentukan celah pita dari struktur pita yang rapat, atau dari grid \code{nscf} yang sangat rapat.
+\end{awas}
+
+\section{Rapat keadaan (DOS)}
+
+DOS didefinisikan sebagai
+\begin{equation}
+g(E) = \sum_n\frac{\Omega}{(2\pi)^3}\int_\mathrm{BZ}\delta\big(E-\varepsilon_{n\vk}\big)\dd\vk .
+\end{equation}
+Fungsi delta diganti dengan Gaussian atau, lebih akurat, dengan metode tetrahedron. Langkahnya:
+\begin{enumerate}
+  \item \code{nscf} pada grid seragam yang \emph{lebih rapat} daripada SCF, dengan
+        \kw{occupations = 'tetrahedra_opt'} dan \kw{nbnd} yang cukup;
+  \item \code{dos.x}:
+\begin{qeinput}{si\_dos.in}
+&DOS
+  prefix = 'si'
+  outdir = './tmp'
+  fildos = 'si.dos'
+  DeltaE = 0.01          ! langkah energi (eV)
+/
+\end{qeinput}
+\end{enumerate}
+File \texttt{si.dos} berisi kolom energi, DOS, dan DOS terintegrasi. Untuk Si, DOS terintegrasi pada
+VBM harus bernilai tepat 8 (jumlah elektron valensi per sel). Ini adalah pengecekan sederhana yang
+baik.
+
+\section{DOS terproyeksi (PDOS) dan muatan Löwdin}
+
+PDOS menguraikan DOS menurut kontribusi orbital atomik. \code{projwfc.x} memproyeksikan setiap
+orbital Kohn--Sham pada orbital atomik $\phi_{\alpha}$ yang tersimpan di file pseudopotensial:
+\begin{equation}
+g_\alpha(E) = \sum_{n\vk} w_\vk\,|\langle\phi_\alpha|\psi_{n\vk}\rangle|^2\,\delta(E-\varepsilon_{n\vk}).
+\end{equation}
+\begin{qeinput}{si\_projwfc.in}
+&PROJWFC
+  prefix  = 'si'
+  outdir  = './tmp'
+  filpdos = 'si.pdos'
+  DeltaE  = 0.01
+/
+\end{qeinput}
+Outputnya adalah satu file per atom per orbital, misalnya
+\begin{center}\texttt{si.pdos.pdos\_atm\#1(Si)\_wfc\#2(p)}.\end{center}
+Untuk $l=1$, kolom-kolomnya berturut-turut energi, PDOS total $p$, lalu komponen $p_z$, $p_x$, $p_y$.
+Untuk $l=2$: $d_{z^2}$, $d_{xz}$, $d_{yz}$, $d_{x^2-y^2}$, $d_{xy}$. Urutan ini penting saat menganalisis
+\MoS{} (\cref{ch:mos2}).
+
+\Cref{fig:si-bands}b menunjukkan bahwa dasar pita valensi Si didominasi orbital s, sedangkan bagian atas
+pita valensi dan pita konduksi didominasi p. Inilah gambaran hibridisasi $sp^3$.
+
+\paragraph{Muatan Löwdin.} Di akhir output \code{projwfc.x} tercetak muatan Löwdin per atom dan
+\eng{spilling parameter}, yaitu ukuran seberapa baik basis orbital atomik mewakili orbital Kohn--Sham.
+Untuk Si diperoleh 3.96 elektron per atom (s = 1.17, p = 2.79) dengan spilling 0.009. Muatan Löwdin
+bergantung pada basis proyeksi. Karena itu, nilai absolutnya kurang bermakna, tetapi \emph{perubahannya} (misalnya
+saat adsorpsi) memberi petunjuk kualitatif tentang transfer muatan.
+
+\section{Besaran ruang riil dengan \texttt{pp.x}}
+
+\code{pp.x} mengekstrak besaran pada grid ruang riil dari folder \texttt{prefix.save}. Parameter
+terpenting adalah \kw{plot_num}:
+\begin{center}
+\small
+\begin{tabular}{@{}cl@{}}
+\toprule
+\kw{plot_num} & besaran \\
+\midrule
+0 & kerapatan elektron (valensi) \\
+1 & potensial total $V_\mathrm{ion}+V_\mathrm H+V_\mathrm{xc}$ \\
+5 & citra STM (Tersoff--Hamann) \\
+6 & kerapatan spin $n_\uparrow-n_\downarrow$ \\
+7 & $|\psi|^2$ untuk pita dan titik-$\vk$ tertentu \\
+8 & \eng{electron localization function} (ELF) \\
+11 & potensial ionik lokal + Hartree (untuk fungsi kerja) \\
+\bottomrule
+\end{tabular}
+\end{center}
+Contoh: kerapatan elektron dalam format Gaussian cube yang dapat dibuka di VESTA:
+\begin{qeinput}{pp\_rho.in}
+&INPUTPP
+  prefix   = 'si'
+  outdir   = './tmp'
+  filplot  = 'si_rho.dat'
+  plot_num = 0
+/
+&PLOT
+  iflag = 3                  ! 3D
+  output_format = 6          ! Gaussian cube
+  fileout = 'si_rho.cube'
+/
+\end{qeinput}
+Untuk rata-rata pada bidang (misalnya sepanjang arah tegak lurus lapisan 2D), file \texttt{filplot}
+diproses oleh \code{average.x}. Contohnya dibahas pada perhitungan fungsi kerja di \cref{ch:slab}.
+
+\begin{latihan}
+\item Verifikasi bahwa DOS terintegrasi Si pada VBM bernilai 8. Di kolom mana besaran itu berada?
+\item Berapa jumlah titik-$\vk$ tak tereduksi pada perhitungan \code{nscf} $16\times16\times16$
+  (\code{qe/si/bs\_nscf.out})? Mengapa metode tetrahedron memerlukan grid tanpa pergeseran?
+\item Tentukan massa efektif longitudinal elektron di lembah $\Delta$ Si dengan mencocokkan parabola
+  pada pita konduksi terendah di sekitar CBM.
+\item Hitung kerapatan elektron Si dan plot pada bidang (110). Di mana muatan ikatan terkonsentrasi?
+\end{latihan}

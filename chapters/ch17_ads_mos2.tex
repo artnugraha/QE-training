@@ -1,0 +1,165 @@
+\chapter{Adsorpsi pada \texorpdfstring{MoS$_2$}{MoS2} dan Vakansi Sulfur}\label{ch:ads-mos2}
+
+\begin{intisari}[Tujuan bab]
+Merencanakan dan menjalankan perhitungan adsorpsi H, \ce{H2O}, dan \ce{NO2} pada monolayer \MoS{} sempurna dan
+pada \MoS{} dengan vakansi sulfur. Pembaca juga akan menghitung energi bebas adsorpsi hidrogen $\Delta G_\mathrm H$ dan
+menganalisis keadaan cacat dengan DOS. Seperti \cref{ch:ads-graphene}, bab ini berupa panduan kerja.
+\end{intisari}
+
+\section{Mengapa vakansi sulfur?}
+
+Bidang basal \MoS{} sempurna sangat inert: setiap atom S sudah jenuh berikatan dengan tiga atom Mo. Aktivitas
+katalitik \MoS{} untuk HER berasal dari tepi lapisan~\cite{Hinnemann2005}. Vakansi sulfur (V$_\mathrm S$), cacat
+titik yang paling umum pada \MoS{}~\cite{Komsa2015}, membuka tiga atom Mo tak jenuh di bidang basal. Atom-atom
+Mo ini menimbulkan keadaan cacat di dalam celah pita dan menjadi situs yang reaktif terhadap H maupun
+molekul gas. Vakansi (terutama bila disertai regangan) dapat mengaktifkan bidang basal untuk HER~\cite{Li2016}.
+Tujuan bab ini adalah menguji gagasan tersebut dengan $\Delta G_\mathrm H$ (\cref{sec:dGH}).
+
+\section{Langkah 1: struktur}
+
+\begin{lstlisting}[style=py, basicstyle=\ttfamily\footnotesize, frame=single, rulecolor=\color{black!30}]
+import numpy as np
+from ase.build import mx2
+
+a0, zS, c, zslab = 3.1834, 1.5633, 17.0, 5.0    # dari vc-relax monolayer (Bab 14)
+sub = mx2(formula="MoS2", kind="2H", a=a0, thickness=2*zS, size=(3, 3, 1), vacuum=None)
+sub.cell[2] = [0, 0, c]
+sub.positions[:, 2] += zslab - sub.positions[sub.numbers == 42, 2].mean()
+
+# vakansi: hapus atom S lapisan atas yang paling dekat dengan pusat sel
+cen  = (sub.cell[0] + sub.cell[1])[:2] / 2
+top  = [i for i, a in enumerate(sub) if a.symbol == "S" and a.position[2] > zslab]
+iv   = min(top, key=lambda i: np.linalg.norm(sub.positions[i, :2] - cen))
+vac_xy = sub.positions[iv, :2].copy()
+subv = sub.copy(); del subv[iv]
+\end{lstlisting}
+
+Situs adsorpsi yang direncanakan:
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}llXX@{}}
+\toprule
+Substrat & Adsorbat & Situs awal & Catatan \\
+\midrule
+\MoS{} & H & S-top (H \SI{1.4}{\angstrom} di atas S) & sertakan spin, lalu bandingkan dengan Mo-top dan hollow \\
+\MoS{} & \ce{H2O} & hollow, O \SI{2.8}{\angstrom} di atas bidang S & kedua H ke bawah \\
+\MoS{} & \ce{NO2} & Mo-top, N \SI{2.8}{\angstrom} di atas bidang S & spin \\
+\MoS{}+V$_\mathrm S$ & H & posisi S yang hilang & spin (jumlah elektron ganjil) \\
+\MoS{}+V$_\mathrm S$ & \ce{NO2} & di atas vakansi, satu O ke bawah & sertakan spin, lalu amati apakah N--O putus \\
+\MoS{}+V$_\mathrm S$ & \ce{H2O} & di atas vakansi, O ke bawah & amati apakah \ce{H2O} terdisosiasi \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Langkah 2: input}
+
+Input berikut merupakan contoh untuk H pada situs S-top \MoS{} $3\times3$. Skrip \code{make\_ads\_inputs.py} membangkitkan input ini. Hanya sebagian
+posisi atom ditampilkan. Grid $2\times2\times1$ cukup untuk \eng{supercell} $3\times3$ semikonduktor karena titik K
+sel primitif terlipat ke Γ dan ikut tercakup.
+\qefile[linerange={1-56,76-79}]{ads_mos2_H.in}
+
+Untuk situs Mo-top dan hollow, atom H tidak stabil secara lateral dan akan bergeser ke S-top selama relaksasi.
+Untuk memetakan energi situs-situs tersebut, bekukan gerak lateral H dengan bendera \texttt{0 0 1}
+(\cref{ch:relaksasi}). Energi yang diperoleh adalah energi situs dengan kendala, berguna untuk memperkirakan
+penghalang difusi.
+
+\section{Langkah 3: menjalankan}
+\begin{shell}
+python calc_ads.py sub mol             # bila belum dijalankan untuk Bab 16
+python calc_ads.py mos2                # H, H2O, NO2 pada MoS2 sempurna
+python calc_ads.py mos2v_H mos2v_NO2 mos2v_H2O
+python calc_ads_analysis.py mos2+NO2@Mo-top mos2+H2O@hollow-mos2 mos2+H@S-top mos2v+H@vacancy
+python fig_ads.py                       # grafik struktur, energi, muatan, PDOS
+\end{shell}
+Relaksasi \MoS{}+V$_\mathrm S$ bersih dilakukan lebih dahulu (langkah \texttt{sub}), dengan atom dalam radius
+\SI{3.6}{\angstrom} dari vakansi dibiarkan bebas. Tiga atom Mo di sekitar vakansi biasanya bergeser sedikit
+mendekati satu sama lain.
+
+\section{Langkah 4: energi dan \texorpdfstring{$\Delta G_\mathrm H$}{ΔG\_H}}
+
+\begin{lstlisting}[style=py, basicstyle=\ttfamily\footnotesize, frame=single, rulecolor=\color{black!30}]
+import json
+R = json.load(open("data/ads_results_e35.json")); E = lambda k: R[k]["E"]
+H2 = E("mol_H2_mos2")                      # H2 dalam sel MoS2 3x3
+for sub, key in [("mos2", "mos2+H@S-top"), ("mos2v", "mos2v+H@vacancy")]:
+    dE = E(key) - E(sub) - 0.5 * H2
+    print(f"{sub:6s}  dE_H = {dE:+.2f} eV   dG_H = {dE + 0.24:+.2f} eV")
+for m, key in [("H2O", "mos2+H2O@hollow-mos2"), ("NO2", "mos2+NO2@Mo-top")]:
+    print(m, E(key) - E("mos2") - E(f"mol_{m}_mos2"))
+\end{lstlisting}
+Gambarkan $\Delta G_\mathrm H$ untuk graphene, \MoS{}, dan \MoS{}+V$_\mathrm S$ pada satu sumbu bersama dengan
+pita $|\Delta G_\mathrm H|<\SI{0.1}{\electronvolt}$ (\code{fig\_ads.py} melakukannya). Yang diharapkan secara
+kualitatif: bidang basal sempurna memberikan $\Delta G_\mathrm H$ yang jauh positif (H terikat terlalu lemah),
+sedangkan vakansi menggeser $\Delta G_\mathrm H$ jauh lebih dekat ke nol~\cite{Hinnemann2005,Li2016}. Seberapa dekat
+bergantung pada konsentrasi vakansi, sehingga hasil \eng{supercell} $3\times3$ (konsentrasi tinggi) perlu
+dibandingkan dengan $4\times4$ atau lebih besar.
+
+\begin{awas}[Konsentrasi vakansi]
+\eng{Supercell} $3\times3$ dengan satu vakansi berarti 1 dari 9 atom S lapisan atas hilang (sekitar 11\%).
+Keadaan cacat dari vakansi yang berdekatan saling tumpang tindih dan membentuk pita cacat dengan dispersi
+yang tidak fisis. Ukuran ini cukup untuk latihan, tetapi untuk penelitian gunakan $5\times5$ atau lebih
+besar, dan periksa konvergensi $\Delta G_\mathrm H$ terhadap ukuran \eng{supercell}.
+\end{awas}
+
+\section{Langkah 5: keadaan cacat dan PDOS}
+
+Bandingkan DOS total tiga sistem: \MoS{} sempurna, \MoS{}+V$_\mathrm S$, dan \MoS{}+V$_\mathrm S$+H. Yang perlu
+diamati:
+\begin{itemize}
+  \item munculnya keadaan di dalam celah pita pada \MoS{}+V$_\mathrm S$ (proyeksikan pada tiga atom Mo di
+        sekitar vakansi untuk memastikan asalnya);
+  \item apa yang terjadi pada keadaan cacat tersebut setelah H teradsorpsi: sebagian terisi, bergeser, atau
+        terpasivasi?
+  \item momen magnetik sistem V$_\mathrm S$+H, yang memiliki jumlah elektron ganjil.
+\end{itemize}
+Untuk PDOS per atom Mo, jumlahkan file \texttt{*.pdos\_atm\#$i$(Mo)\_wfc\#$j$(d)} untuk indeks $i$ atom Mo
+yang berjarak kurang dari \SI{3}{\angstrom} dari posisi vakansi.
+
+\section{Langkah 6: transfer muatan \texorpdfstring{\ce{NO2}}{NO2} dan \texorpdfstring{\ce{H2O}}{H2O}}
+
+Ulangi analisis $\Delta\rho$ dan $\Delta Q(z)$ dari \cref{ch:ads-graphene}. Pertanyaan yang menarik:
+\begin{itemize}
+  \item Apakah \ce{NO2} menerima elektron dari \MoS{} sebagaimana dari graphene? Gunakan diagram penjajaran pita
+        (\cref{fig:alignment}) untuk membuat prediksi sebelum melihat hasilnya: di mana orbital molekul \ce{NO2}
+        yang setengah terisi berada relatif terhadap VBM dan CBM \MoS{}?
+  \item Bagaimana $\Eads$ dan $\Delta Q$ \ce{NO2} berubah bila molekul diadsorpsi di atas vakansi?
+        Studi literatur menunjukkan molekul gas umumnya berinteraksi lemah dengan bidang basal sempurna
+        \MoS{}~\cite{Yue2013}. Bandingkan dengan hasil Anda.
+\end{itemize}
+
+\section{Lembar kerja}
+Isilah tabel berikut dengan hasil perhitungan Anda. Tanda n/a berarti bahwa besaran tersebut tidak berlaku untuk adsorbat yang bersangkutan.
+
+\begin{center}
+\small
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+Substrat & Adsorbat & $\Eads$ atau $\Delta E_\mathrm H$ (eV) & $\Delta G_\mathrm H$ (eV) & $\Delta Q$ (e) & momen ($\mu_\mathrm B$) \\
+\midrule
+\MoS{} & H & & & & \\
+\MoS{} & \ce{H2O} & & n/a & & \\
+\MoS{} & \ce{NO2} & & n/a & & \\
+\MoS{}+V$_\mathrm S$ & H & & & & \\
+\MoS{}+V$_\mathrm S$ & \ce{NO2} & & n/a & & \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Penutup}
+
+Setelah lembar kerja terisi, tuliskan kesimpulan dalam beberapa kalimat yang dapat dipertanggungjawabkan:
+bandingkan dengan acuan (literatur dengan fungsional yang sama), nyatakan keterbatasan model (ukuran
+\eng{supercell}, cutoff, satu konfigurasi per adsorbat, tanpa pelarut, tanpa koreksi energi titik nol yang
+eksplisit), dan bedakan antara hasil yang kuat (tanda dan urutan $\Eads$) dan yang peka terhadap parameter
+(nilai absolut $\Delta G_\mathrm H$). Kebiasaan ini sama pentingnya dengan kemampuan menjalankan program.
+
+\begin{latihan}
+\item Jalankan langkah 1--6 dan isi lembar kerja.
+\item Hitung energi pembentukan vakansi S, $E_f = E(\MoS{}+\mathrm V_\mathrm S) + \mu_\mathrm S - E(\MoS{})$, dengan
+  $\mu_\mathrm S$ dari kristal sulfur $\alpha$ atau dari molekul \ce{S8}. Mengapa $E_f$ bergantung pada pilihan $\mu_\mathrm S$?
+\item Hitung $\Delta G_\mathrm H$ pada vakansi untuk \eng{supercell} $3\times3$ dan $4\times4$. Seberapa besar perubahannya?
+\item Terapkan regangan biaksial 2\% pada \MoS{}+V$_\mathrm S$ dan hitung ulang $\Delta G_\mathrm H$. Bandingkan dengan
+  kecenderungan yang dilaporkan Li dkk.~\cite{Li2016}.
+\item Rancang perhitungan NEB (\code{neb.x}) untuk difusi H dari situs S-top ke situs S-top tetangga pada \MoS{}
+  sempurna. Berapa \eng{image} yang Anda perlukan, dan bagaimana memilih titik awal dan akhirnya?
+\end{latihan}

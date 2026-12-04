@@ -1,0 +1,111 @@
+\chapter{Uji Konvergensi}\label{ch:konvergensi}
+
+\begin{intisari}[Tujuan bab]
+Melakukan dan menafsirkan uji konvergensi terhadap cutoff energi, grid titik-$\vk$, dan lebar
+\eng{smearing}. Uji ini berfokus pada konvergensi \emph{besaran yang ingin dihitung},
+bukan energi total itu sendiri.
+\end{intisari}
+
+Perhitungan DFT dengan gelombang bidang memiliki beberapa parameter numerik yang tidak berkaitan
+dengan fisika, tetapi memengaruhi hasil: $\Ecut$, grid titik-$\vk$, \eng{smearing}, dan (untuk sistem
+2D) tebal vakum. Hasil yang dilaporkan harus \emph{tidak bergantung} pada pilihan parameter
+tersebut, dalam batas toleransi yang dinyatakan. Uji konvergensi adalah langkah pertama setiap
+proyek dan wajib dilaporkan di bagian metode sebuah publikasi.
+
+\section{Prinsip umum}
+\begin{enumerate}
+  \item \textbf{Ubah satu parameter, bekukan yang lain.} Untuk uji $\Ecut$, gunakan grid-$\vk$ yang wajar
+        (tidak harus sangat rapat). Saat menguji grid-$\vk$, tetapkan nilai $\Ecut$.
+  \item \textbf{Tentukan toleransi berdasarkan besaran yang dicari.} Untuk perbandingan energi
+        struktur, toleransi \SI{1}{\milli\electronvolt/atom} umum dipakai. Untuk energi adsorpsi,
+        toleransi \SIrange{10}{20}{\milli\electronvolt} pada selisih energi sering memadai.
+  \item \textbf{Selisih energi konvergen lebih cepat daripada energi total.} Galat basis sebagian
+        besar berasal dari daerah inti yang hampir sama pada kedua sistem yang dibandingkan, sehingga
+        saling menghapus (\cref{ch:konsep-ads}).
+  \item \textbf{Besaran lain mungkin lebih menuntut.} Tegangan (\eng{stress}) dan fonon biasanya
+        memerlukan $\Ecut$ lebih tinggi daripada energi.
+\end{enumerate}
+
+\section{Konvergensi terhadap \texorpdfstring{$\Ecut$}{Ecut}}
+
+\Cref{fig:si-conv}a memperlihatkan galat energi total Si terhadap \kw{ecutwfc} (dengan
+\kw{ecutrho}~$=8\times$\kw{ecutwfc}, grid $8\times8\times8$). Galat turun kira-kira eksponensial,
+sedangkan waktu hitung naik kira-kira sebanding dengan $\Ecut^{3/2}$. Dengan toleransi
+\SI{1}{\milli\electronvolt/atom}, \SI{40}{\Ry} sudah memadai untuk energi total. Nilai SSSP
+efficiency (\SI{30}{\Ry}) sedikit di bawahnya. Perbedaan ini muncul karena kriteria SSSP
+didasarkan pada selisih energi, tegangan, dan fonon, bukan energi total absolut.
+
+\begin{figure}[t]
+\centering
+\includegraphics{si_convergence}
+\caption{Uji konvergensi untuk Si (PBE, SSSP). (a) Galat energi total per atom terhadap
+\kw{ecutwfc} pada grid $8\times8\times8$, relatif terhadap \SI{80}{\Ry}. Sumbu kanan (oranye) adalah
+waktu hitung pada 2 core. (b) Galat terhadap grid Monkhorst--Pack $n\times n\times n$ pada
+\SI{30}{\Ry}, relatif terhadap $n=14$. Garis putus-putus menandai \SI{1}{\milli\electronvolt/atom}.}
+\label{fig:si-conv}
+\end{figure}
+
+\section{Konvergensi terhadap grid titik-\texorpdfstring{$\vk$}{k}}
+
+\Cref{fig:si-conv}b menunjukkan konvergensi terhadap grid untuk Si. Sebagai isolator, galatnya turun
+cepat: grid $8\times8\times8$ sudah memberi galat sekitar \SI{2}{\milli\electronvolt/atom} dan
+$10\times10\times10$ di bawah \SI{1}{\milli\electronvolt/atom}. Perhatikan bahwa $n=1$ (hanya titik
+Γ) memberi galat hampir \SI{10}{\electronvolt/atom}: perhitungan hanya-Γ pada sel primitif kecil sama
+sekali tidak bermakna.
+
+\section{Logam dan semimetal: \texorpdfstring{$\vk$}{k} dan smearing bersama-sama}
+
+Untuk sistem dengan permukaan Fermi, grid-$\vk$ dan lebar smearing $\sigma$ harus diuji bersama.
+\Cref{fig:gr-kconv} memakai graphene, sebuah semimetal yang permukaan Fermi-nya hanya berupa titik
+(titik Dirac). Ada dua pengamatan penting:
+\begin{itemize}
+  \item Semakin besar $\sigma$, semakin cepat energi bebas konvergen terhadap jumlah titik-$\vk$
+        (panel a). Dengan $\sigma = \SI{0.04}{\Ry}$, grid $12\times12\times1$ sudah cukup. Untuk
+        $\sigma=\SI{0.005}{\Ry}$ diperlukan sekitar $18\times18\times1$.
+  \item Harganya, energi bebas sendiri bergeser dengan $\sigma$ (panel b). Dengan \eng{cold smearing},
+        $-TS$ tetap di bawah \SI{0.4}{\milli\electronvolt/atom} hingga $\sigma=\SI{0.02}{\Ry}$, tetapi
+        naik menjadi \SI{3}{\milli\electronvolt/atom} pada $\sigma=\SI{0.04}{\Ry}$.
+\end{itemize}
+Kompromi yang dipakai di seluruh catatan ini untuk graphene: $\sigma=\SI{0.01}{\Ry}$ (Marzari--Vanderbilt)
+dengan grid $24\times24\times1$ untuk sel primitif. Untuk \eng{supercell} $4\times4$, grid setara adalah
+$6\times6\times1$.
+
+\begin{figure}[t]
+\centering
+\includegraphics{gr_kconv}
+\caption{Konvergensi energi bebas $F$ graphene terhadap grid-$\vk$ untuk empat lebar \eng{smearing}
+Marzari--Vanderbilt. (a) Galat relatif terhadap grid $48\times48\times1$. (b) Kontribusi
+``entropi'' $-TS$ pada grid $48\times48\times1$ sebagai fungsi $\sigma$.}
+\label{fig:gr-kconv}
+\end{figure}
+
+\section{Konvergensi \texttt{conv\_thr}}
+Kriteria SCF juga merupakan parameter konvergensi. Gaya yang dihitung dari kerapatan yang belum
+konvergen akan bergetar dan dapat menggagalkan relaksasi. Aturan praktis: \kw{conv_thr} sekitar
+$10^{-8}$--$10^{-10}$~Ry untuk sel kecil, diskalakan dengan jumlah atom untuk sel besar (misalnya
+$10^{-8}\times N_\mathrm{atom}/10$).
+
+\section{Melaporkan parameter konvergensi}
+
+Bagian metode yang baik memuat setidaknya: fungsional, jenis dan sumber pseudopotensial (beserta
+versinya), \kw{ecutwfc}/\kw{ecutrho}, grid-$\vk$, jenis dan lebar smearing, kriteria konvergensi SCF
+dan gaya, serta tebal vakum (untuk 2D). Contoh kalimat:
+
+\begin{catatan}[Contoh paragraf metode]
+Perhitungan dilakukan dengan Quantum ESPRESSO 7.6 memakai fungsional PBE dan pseudopotensial SSSP
+efficiency 1.3.0. Cutoff energi kinetik fungsi gelombang dan kerapatan masing-masing 45 dan
+360~Ry. Zona Brillouin graphene diintegrasikan dengan grid Monkhorst--Pack $24\times24\times1$ dan
+\eng{cold smearing} Marzari--Vanderbilt dengan lebar 0.01~Ry. Vakum \SI{20}{\angstrom} digunakan
+untuk memisahkan lapisan periodik. Dengan parameter ini energi total konvergen hingga
+\SI{1}{\milli\electronvolt/atom}.
+\end{catatan}
+
+\begin{latihan}
+\item Ulangi uji $\Ecut$ untuk Si dengan \kw{ecutrho} $=4\times$\kw{ecutwfc}. Apa yang terjadi? Mengapa?
+\item Ulangi uji $\Ecut$ dengan besaran tekanan $P$ (tersedia pada output). Apakah konvergen secepat
+  energi total?
+\item Untuk graphene, buat plot $|F(n)-F(48)|$ dengan \eng{smearing} Gaussian. Bandingkan dengan
+  \cref{fig:gr-kconv}a.
+\item Mengapa grid $6\times6\times1$ untuk \eng{supercell} $4\times4$ graphene ``setara'' dengan
+  $24\times24\times1$ untuk sel primitif? Apakah grid tersebut memuat titik K sel primitif?
+\end{latihan}

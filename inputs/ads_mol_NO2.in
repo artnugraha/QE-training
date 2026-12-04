@@ -1,0 +1,43 @@
+&CONTROL
+  pseudo_dir = './pseudo'
+  calculation = 'relax'
+  prefix = 'mol_NO2'
+  outdir = './tmp'
+  tprnfor = .true.
+  forc_conv_thr = 0.001
+  etot_conv_thr = 0.0001
+/
+&SYSTEM
+  ibrav = 0
+  nat = 3
+  ntyp = 2
+  ecutwfc = 35
+  ecutrho = 280
+  vdw_corr = 'dft-d3'
+  dftd3_version = 4
+  occupations = 'fixed'
+  nspin = 2
+  starting_magnetization(1) = 0.5
+  starting_magnetization(2) = 0.2
+  tot_magnetization = 1
+/
+&ELECTRONS
+  conv_thr = 3e-09
+  mixing_beta = 0.3
+  electron_maxstep = 200
+/
+&IONS
+  ion_dynamics = 'bfgs'
+/
+ATOMIC_SPECIES
+  N     14.007  N.pbe-n-radius_5.UPF
+  O     15.999  O.pbe-n-kjpaw_psl.0.1.UPF
+CELL_PARAMETERS angstrom
+     9.867074697     0.000000000     0.000000000
+    -4.933537348     8.545137348     0.000000000
+     0.000000000     0.000000000    17.000000000
+ATOMIC_POSITIONS angstrom
+  N     2.466768674   4.272568674   8.000000000
+  O     3.571374498   4.272568674   8.468877354
+  O     1.362162850   4.272568674   8.468877354
+K_POINTS gamma

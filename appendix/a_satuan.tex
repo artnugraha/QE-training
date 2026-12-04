@@ -1,0 +1,37 @@
+\chapter{Satuan dan Konversi}\label{app:satuan}
+
+\begin{table}[h]
+\centering
+\caption{Satuan atomik dan konversinya (CODATA 2018).}
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Besaran & Satuan & Nilai SI / praktis \\
+\midrule
+panjang & 1 bohr ($a_0$) & \SI{0.529177}{\angstrom} \\
+energi & 1 Hartree (Ha) & \SI{27.211386}{\electronvolt} \\
+energi & 1 Rydberg (Ry) & \SI{13.605693}{\electronvolt} $=\SI{0.5}{\Hartree}$ \\
+energi & \SI{1}{\electronvolt} & \SI{96.485}{\kilo\joule\per\mole} $=\SI{23.061}{\kilo\cal\per\mole}$ \\
+energi & \SI{1}{\milli\electronvolt} & \SI{11.6045}{\kelvin}\,$k_\mathrm B$ \\
+gaya & 1 Ry/bohr & \SI{25.7110}{\electronvolt\per\angstrom} \\
+gaya & 1 Ha/bohr & \SI{51.4221}{\electronvolt\per\angstrom} \\
+tekanan & 1 Ry/bohr$^3$ & \SI{14710.5}{\giga\pascal} \\
+tekanan & \SI{1}{\kilo\bar} & \SI{0.1}{\giga\pascal} \\
+volume & 1 bohr$^3$ & \SI{0.148185}{\angstrom^3} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Energi cutoff.} Di QE, \kw{ecutwfc} dalam Ry, sehingga $|\vk+\vG|^2\le\kw{ecutwfc}$ bila
+$|\vk+\vG|$ dinyatakan dalam bohr$^{-1}$. Program lain (misalnya VASP) memakai eV:
+\SI{30}{\Ry} $\approx$ \SI{408}{\electronvolt}.
+
+\paragraph{Satuan dalam output \texttt{pw.x}.}
+\begin{itemize}
+  \item energi total, kontribusi energi: Ry;
+  \item nilai eigen, energi Fermi, \texttt{highest occupied level}: eV;
+  \item gaya: Ry/bohr; tegangan: Ry/bohr$^3$ dan kbar;
+  \item posisi atom: sesuai satuan pada input (\texttt{alat}, \texttt{bohr}, \texttt{angstrom}, \texttt{crystal});
+  \item koordinat titik-$\vk$: $2\pi/\kw{alat}$ (Kartesius) atau koordinat kristal;
+  \item momen magnetik: Bohr magneton per sel.
+\end{itemize}

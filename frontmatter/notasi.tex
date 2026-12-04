@@ -1,0 +1,41 @@
+\chapter*{Notasi dan Konvensi}
+\addcontentsline{toc}{chapter}{Notasi dan Konvensi}
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+Simbol & Arti \\
+\midrule
+$\vr$, $\vR_I$ & posisi elektron, posisi inti ke-$I$ \\
+$N$, $M$ & jumlah elektron, jumlah inti \\
+$n(\vr)$ & kerapatan elektron \\
+$\psi_{n\vk}$, $\varepsilon_{n\vk}$ & orbital dan nilai eigen Kohn--Sham pita $n$ pada titik $\vk$ \\
+$f_{n\vk}$, $w_\vk$ & okupasi dan bobot titik-$\vk$ \\
+$\vext$, $\vH$, $\vxc$, $\veff$ & potensial eksternal, Hartree, pertukaran-korelasi, efektif \\
+$E_\mathrm{xc}[n]$ & energi pertukaran-korelasi \\
+$\mathbf a_i$, $\mathbf b_i$ & vektor kisi riil dan resiprok \\
+$\vG$ & vektor kisi resiprok \\
+$\Omega$ & volume sel satuan \\
+$\Ecut$ & \eng{cutoff} energi kinetik gelombang bidang (\kw{ecutwfc}) \\
+$\sigma$ & lebar \eng{smearing} (\kw{degauss}) \\
+$\EF$, $\mu$ & energi Fermi, potensial kimia \\
+$E_\mathrm{VBM}$, $E_\mathrm{CBM}$ & puncak pita valensi, dasar pita konduksi \\
+$\Eads$ & energi adsorpsi (\cref{eq:eads}) \\
+$\Phi$ & fungsi kerja \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\paragraph{Satuan.} Teori ditulis dalam satuan atomik Hartree ($\hbar=m_e=e=4\pi\varepsilon_0=1$).
+Quantum ESPRESSO memakai satuan atomik Rydberg untuk input dan energi total, tetapi elektronvolt untuk
+nilai eigen. Hasil dilaporkan dalam eV dan Å. Tabel konversi ada di \cref{app:satuan}.
+
+\paragraph{Pemisah desimal.} Agar konsisten dengan input dan output program, catatan ini memakai
+\emph{titik} sebagai pemisah desimal (misalnya \SI{5.47}{\angstrom}), termasuk di dalam teks berbahasa Indonesia.
+
+\paragraph{Tanda energi adsorpsi.} Energi adsorpsi negatif berarti adsorpsi menguntungkan secara
+energetik (eksotermik). Konvensi ini dipakai di seluruh \cref{part:ads}.
+
+\paragraph{Kata kunci program.} Nama program ditulis seperti \code{pw.x}, sedangkan kata kunci input ditulis seperti
+\kw{ecutwfc}. Semua kata kunci yang dipakai dirangkum di \cref{app:kata-kunci}.

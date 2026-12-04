@@ -1,0 +1,52 @@
+\chapter{Ringkasan Kata Kunci Input}\label{app:kata-kunci}
+
+Tabel berikut merangkum kata kunci yang dipakai dalam catatan ini. Dokumentasi lengkap ada di berkas
+\texttt{INPUT\_PW.html}, \texttt{INPUT\_PP.html}, dan \texttt{INPUT\_PROJWFC.html} pada distribusi QE.
+
+\begin{center}
+\small
+\begin{longtable}{@{}p{4.2cm}p{2.4cm}p{7.5cm}@{}}
+\toprule
+Kata kunci & Namelist & Fungsi (nilai yang dipakai di catatan ini) \\
+\midrule
+\endhead
+\kw{calculation} & CONTROL & \texttt{scf}, \texttt{nscf}, \texttt{bands}, \texttt{relax}, \texttt{vc-relax} \\
+\kw{prefix}, \kw{outdir} & CONTROL & nama dan lokasi data perhitungan \\
+\kw{pseudo_dir} & CONTROL & folder file UPF \\
+\kw{tprnfor}, \kw{tstress} & CONTROL & cetak gaya dan tegangan \\
+\kw{forc_conv_thr} & CONTROL & ambang gaya relaksasi ($10^{-3}$ atau $10^{-4}$ Ry/bohr) \\
+\kw{etot_conv_thr} & CONTROL & ambang perubahan energi relaksasi \\
+\kw{tefield}, \kw{dipfield} & CONTROL & aktifkan koreksi dipol (\cref{sec:dipol}) \\
+\midrule
+\kw{ibrav} & SYSTEM & 0 (sel eksplisit), 2 (fcc), 4 (heksagonal) \\
+\kw{celldm(1)}, \kw{celldm(3)} & SYSTEM & $a$ (bohr) dan $c/a$ \\
+\kw{nat}, \kw{ntyp} & SYSTEM & jumlah atom dan jenis atom \\
+\kw{ecutwfc}, \kw{ecutrho} & SYSTEM & cutoff fungsi gelombang dan kerapatan (Ry) \\
+\kw{occupations} & SYSTEM & \texttt{fixed}, \texttt{smearing}, \texttt{tetrahedra\_opt} \\
+\kw{smearing}, \kw{degauss} & SYSTEM & \texttt{mv} (cold), 0.01 Ry \\
+\kw{nbnd} & SYSTEM & jumlah pita (untuk pita konduksi, DOS) \\
+\kw{nspin} & SYSTEM & 1 atau 2 (spin terpolarisasi) \\
+\kw{starting_magnetization} & SYSTEM & magnetisasi awal per jenis atom ($-1$ hingga 1) \\
+\kw{tot_magnetization} & SYSTEM & kunci magnetisasi total (molekul radikal) \\
+\kw{noncolin}, \kw{lspinorb} & SYSTEM & spin non-kolinear dan spin--orbit coupling \\
+\kw{vdw_corr}, \kw{dftd3_version} & SYSTEM & \texttt{dft-d3}, 4 (redaman Becke--Johnson) \\
+\kw{edir}, \kw{emaxpos}, \kw{eopreg}, \kw{eamp} & SYSTEM & parameter potensial gergaji koreksi dipol \\
+\kw{assume_isolated} & SYSTEM & \texttt{'2D'} untuk pemotongan Coulomb 2D \\
+\midrule
+\kw{conv_thr} & ELECTRONS & ambang konvergensi SCF (Ry) \\
+\kw{mixing_beta} & ELECTRONS & faktor pencampuran (0.3--0.7) \\
+\kw{mixing_mode} & ELECTRONS & \texttt{plain} atau \texttt{local-TF} \\
+\kw{electron_maxstep} & ELECTRONS & batas jumlah iterasi SCF \\
+\midrule
+\kw{ion_dynamics} & IONS & \texttt{bfgs} \\
+\kw{cell_dofree} & CELL & \texttt{all} atau \texttt{2Dxy} \\
+\kw{press_conv_thr} & CELL & ambang tekanan \code{vc-relax} (kbar) \\
+\midrule
+\kw{filband}, \kw{lsym} & BANDS & file keluaran \code{bands.x}; simetrisasi pita \\
+\kw{fildos}, \kw{DeltaE} & DOS & file DOS dan langkah energi (eV) \\
+\kw{filpdos}, \kw{filproj} & PROJWFC & file PDOS; file proyeksi per $(\vk,n)$ \\
+\kw{plot_num}, \kw{filplot} & INPUTPP & besaran yang diekstrak \code{pp.x} \\
+\kw{iflag}, \kw{output_format} & PLOT & dimensi dan format keluaran (6 = cube) \\
+\bottomrule
+\end{longtable}
+\end{center}

@@ -1,0 +1,47 @@
+\chapter*{Kata Pengantar}
+\addcontentsline{toc}{chapter}{Kata Pengantar}
+
+Modul pelatihan ini ditujukan untuk mahasiswa S1 tingkat akhir yang ingin mulai memakai
+\eng{density functional theory} (DFT) sebagai alat penelitian. Prasyarat minimal untuk dapat membaca modul ini dengan cepat adalah mekanika
+kuantum dasar (persamaan Schrödinger, atom hidrogen, spin), sedikit fisika zat padat (kisi kristal), dan
+kemampuan dasar memakai terminal Linux serta Python. Teori disajikan secukupnya untuk memahami
+\emph{apa} yang dihitung program dan \emph{mengapa} parameter tertentu penting.  Pembaca yang ingin
+mendalami formalismenya dianjurkan membaca buku Martin~\cite{Martin2020} atau
+Giustino~\cite{Giustino2014}.
+
+Modul ini disusun menjadi empat bagian.
+\begin{itemize}
+  \item \textbf{Bagian I} (\cref{ch:banyak-elektron,ch:hk-ks,ch:xc,ch:kristal,ch:pw-pp}) membahas
+        dasar DFT: masalah banyak-elektron, teorema Hohenberg--Kohn, persamaan Kohn--Sham, fungsional
+        pertukaran-korelasi, zat padat periodik, serta gelombang bidang dan pseudopotensial.
+  \item \textbf{Bagian II} (\cref{ch:ekosistem,ch:input,ch:konvergensi,ch:relaksasi,ch:pascaproses,ch:masalah})
+        membahas implementasi DFT dalam Quantum ESPRESSO memakai silikon sebagai contoh.
+  \item \textbf{Bagian III} (\cref{ch:slab,ch:graphene,ch:mos2}) menerapkan semuanya pada material 2D:
+        graphene dan \MoS{}.
+  \item \textbf{Bagian IV} (\cref{ch:konsep-ads,ch:ads-graphene,ch:ads-mos2}) membahas adsorpsi H,
+        \ce{H2O}, dan \ce{NO2} pada graphene, \MoS{}, dan \MoS{} dengan vakansi sulfur, dalam bentuk rencana
+        perhitungan lengkap: input, skrip, langkah kerja, dan cara analisis.
+\end{itemize}
+
+\paragraph{Angka hasil perhitungan.} Setiap grafik data dan setiap angka hasil perhitungan di Bagian II dan
+III berasal dari perhitungan Quantum ESPRESSO 7.6 yang benar-benar dijalankan untuk modul ini. Bagian IV,
+serta subbab tentang bilayer, spin--orbit coupling, dan regangan di \cref{ch:mos2}, berisi rencana dan langkah
+perhitungan yang dirancang sebagai tugas. Pembaca memperoleh hasilnya dengan menjalankan perhitungan tersebut.
+Folder \texttt{inputs/} berisi contoh input yang dapat diperiksa dan dimodifikasi.
+\Cref{app:reproduksi} menjelaskan alur kerja pada proyek perhitungan lengkap, termasuk skrip Python untuk membuat grafik. 
+
+\paragraph{Batasan sumber daya.} Semua perhitungan dijalankan pada mesin dengan 2 core CPU dan
+\SI{7}{\giga\byte} RAM. Rencana komputasi adsorpsi di Bagian IV disusun agar tetap dapat dijalankan pada mesin sekecil
+itu (graphene $4\times4$, \MoS{} $3\times3$, cutoff yang diuji untuk selisih energi). Pilihan-pilihan ini
+dinyatakan secara eksplisit. Untuk penelitian, gunakan parameter yang lebih ketat dan \eng{supercell} yang
+lebih besar.
+
+\paragraph{Bahasa.} Teks ditulis dalam bahasa Indonesia. Istilah teknis yang lazim dipakai dalam bahasa
+Inggris (misalnya \eng{cutoff}, \eng{smearing}, \eng{supercell}, \eng{pseudopotential}) dibiarkan dalam
+bahasa aslinya dan dicetak miring, agar pembaca mudah mencocokkannya dengan dokumentasi program dan
+literatur.
+
+\paragraph{Saran penggunaan modul ini.} Setiap bab diawali kotak \emph{Tujuan bab} dan diakhiri latihan.
+Kotak hijau (\emph{Catatan praktis}) berisi saran yang langsung berguna saat menjalankan perhitungan,
+sedangkan kotak oranye (\emph{Perhatian}) menandai kesalahan yang sering terjadi. Sangat dianjurkan untuk
+menjalankan sendiri contoh-contoh di Bagian II sebelum melanjutkan ke Bagian III dan IV.

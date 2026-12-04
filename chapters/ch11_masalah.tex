@@ -1,0 +1,88 @@
+\chapter{Tip Mengatasi Masalah}\label{ch:masalah}
+
+\begin{intisari}[Tujuan bab]
+Mengenali dan mengatasi masalah yang paling sering muncul: SCF yang tidak konvergen, relaksasi yang
+macet, galat memori, dan hasil yang tidak masuk akal. Pembaca juga berlatih menyusun daftar periksa sebelum
+memercayai sebuah hasil.
+\end{intisari}
+
+\section{SCF yang tidak konvergen}
+
+Gejala: \texttt{estimated scf accuracy} berosilasi atau turun sangat lambat hingga
+\kw{electron_maxstep} tercapai, diikuti pesan \texttt{convergence NOT achieved}. Penyebab dan
+solusinya, kira-kira dari yang paling umum:
+
+\begin{enumerate}
+  \item \textbf{Pencampuran terlalu agresif.} Turunkan \kw{mixing_beta} ke 0.3 atau 0.1 dan naikkan
+        \kw{mixing_ndim} (bawaan 8) menjadi 10--12.
+  \item \textbf{Charge sloshing pada sel panjang} (slab, vakum tebal, \eng{supercell} besar). Gunakan
+        \kw{mixing_mode = 'local-TF'}, yang dirancang untuk sistem tak homogen.
+  \item \textbf{Logam atau semimetal tanpa smearing.} Pastikan \kw{occupations = 'smearing'}.
+        Pita yang ``berpindah'' melewati $\EF$ antariterasi menyebabkan osilasi pada okupasi tetap.
+  \item \textbf{Sistem magnetik.} Mulailah dengan \kw{starting_magnetization} yang masuk akal. Bila
+        momen magnetik diketahui, \kw{tot_magnetization} dapat dikunci sementara.
+  \item \textbf{Geometri tidak fisis.} Atom yang terlalu berdekatan (misalnya kesalahan satuan)
+        sering muncul sebagai SCF yang sangat sulit konvergen. Visualisasikan struktur!
+\end{enumerate}
+
+\begin{catatan}[Eksperimen kecil yang dianjurkan]
+Ambil sistem yang representatif untuk \cref{part:ads}, misalnya \eng{supercell} graphene $4\times4$ dengan satu
+molekul \ce{NO2} (spin terpolarisasi, vakum \SI{17}{\angstrom}, koreksi dipol). Jalankan SCF pertama dengan tiga
+pengaturan: (i) \kw{mixing_beta = 0.7}, \kw{'plain'}; (ii) \kw{mixing_beta = 0.3}, \kw{'plain'};
+(iii) \kw{mixing_beta = 0.3}, \kw{'local-TF'}. Plot \texttt{estimated scf accuracy} terhadap nomor iterasi
+(skala logaritmik) untuk ketiganya. Skrip \code{scripts/calc\_scf\_mixing.py} menyiapkan dan menjalankan
+ketiga perhitungan ini.
+\end{catatan}
+
+\section{Relaksasi yang macet}
+\begin{itemize}
+  \item \textbf{BFGS gagal (\texttt{bfgs failed}) di dekat minimum} karena gaya ``berisik''. Turunkan
+        \kw{conv_thr} (SCF lebih ketat), atau lanjutkan relaksasi dari geometri terakhir.
+  \item \textbf{Molekul ``melayang'' menjauh} dari permukaan: interaksi terlalu lemah. Periksa apakah
+        koreksi vdW aktif (\cref{sec:vdw}).
+  \item \textbf{Relaksasi sangat panjang} untuk molekul fisisorpsi: PES sangat datar. Gunakan
+        kriteria yang wajar dan beberapa posisi awal berbeda.
+\end{itemize}
+Untuk melanjutkan relaksasi yang terputus, ambil blok \texttt{ATOMIC\_POSITIONS} terakhir dari output
+(ASE: \texttt{read('x.out', index=-1)}) atau gunakan \kw{restart_mode = 'restart'}.
+
+\section{Memori dan waktu}
+\begin{itemize}
+  \item Perkirakan memori dari baris \texttt{Estimated max dynamical RAM per process} pada awal output.
+  \item Memori dan waktu naik dengan \kw{ecutrho} (grid FFT), jumlah pita, dan jumlah titik-$\vk$.
+        Paralelisasi \code{-nk} menggandakan memori per proses karena setiap \eng{pool} menyimpan
+        seluruh grid FFT.
+  \item Untuk \eng{supercell} besar, pertimbangkan \kw{wf_collect} dan \kw{disk_io = 'low'} agar
+        tidak terlalu banyak menulis ke disk.
+\end{itemize}
+
+\section{Daftar periksa sebelum memercayai hasil}
+
+\begin{catatan}[Sepuluh pertanyaan]
+\begin{enumerate}[leftmargin=*]
+  \item Apakah pseudopotensial berasal dari pustaka teruji dan memakai fungsional yang sama?
+  \item Apakah $\Ecut$ dan grid-$\vk$ sudah diuji untuk \emph{besaran yang dilaporkan}?
+  \item Apakah geometri sudah direlaksasi dengan parameter yang sama?
+  \item Apakah perhitungan spin diperlukan (jumlah elektron ganjil, logam transisi, radikal)?
+  \item Untuk 2D: apakah vakum cukup dan simetri/dipol ditangani (\cref{ch:slab})?
+  \item Apakah koreksi vdW diperlukan?
+  \item Apakah SCF benar-benar konvergen (cari \texttt{convergence has been achieved})?
+  \item Apakah relaksasi benar-benar konvergen (cari \texttt{bfgs converged})?
+  \item Apakah hasil dibandingkan dengan nilai acuan (eksperimen atau literatur DFT dengan fungsional sama)?
+  \item Apakah semua input dan output disimpan sehingga hasil dapat direproduksi?
+\end{enumerate}
+\end{catatan}
+
+\section{Sumber belajar lanjutan}
+Dokumentasi resmi kata kunci (\texttt{INPUT\_PW.html}) adalah rujukan utama. Setiap kata kunci
+dijelaskan lengkap beserta nilai bawaannya. Forum pengguna QE (\texttt{users@lists.quantum-espresso.org})
+memiliki arsip pertanyaan yang sangat lengkap. Buku teks yang sangat dianjurkan untuk pendalaman:
+Martin~\cite{Martin2020}, Sholl dan Steckel~\cite{Sholl2009}, serta Giustino~\cite{Giustino2014}.
+
+\begin{latihan}
+\item Jalankan SCF \eng{supercell} graphene $4\times4$ dengan vakum \SI{40}{\angstrom} memakai
+  \kw{mixing_mode = 'plain'} dan \kw{'local-TF'}. Bandingkan jumlah iterasi.
+\item Sengaja buat kesalahan satuan: tulis posisi atom Si dalam \texttt{angstrom} tetapi dengan nilai
+  koordinat kristal. Amati output dan jelaskan gejalanya.
+\item Mengapa jumlah elektron ganjil memaksa kita memakai \kw{nspin = 2} atau \eng{smearing}?
+\end{latihan}

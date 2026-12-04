@@ -1,0 +1,214 @@
+\chapter{Permasalahan Banyak-Elektron}\label{ch:banyak-elektron}
+
+\begin{intisari}[Tujuan bab]
+Setelah mempelajari bab ini, Anda diharapkan dapat (i) menuliskan Hamiltonian molekul dan zat padat,
+(ii) menjelaskan pendekatan Born--Oppenheimer, (iii) memahami mengapa fungsi gelombang banyak-elektron
+tidak dapat disimpan untuk sistem riil, dan (iv) menurunkan persamaan Hartree dan Hartree--Fock
+sebagai jembatan menuju DFT.
+\end{intisari}
+
+Hampir semua sifat material yang kita kenal sehari-hari, seperti warna, stabilitas mekanis, konduktivitas listrik, hingga kereaktifan kimia, ditentukan oleh perilaku elektron. Mekanika kuantum memberi kita persamaan yang \emph{secara prinsip} memuat seluruh informasi tersebut, yaitu persamaan Schr\"odinger. Masalahnya adalah matematikanya.  Persamaan itu terlalu sulit untuk diselesaikan secara eksak bila jumlah elektron lebih dari beberapa buah. Dirac pada tahun 1929 sudah menyadari hal ini dengan pernyataannya yang menggelitik, bahwa seluruh masalah kimia dan sebagian besar masalah fisika dapat dibaca sebagai upaya mencari pendekatan yang \emph{cukup akurat} dan \emph{cukup murah} untuk menyelesaikan persamaan mekanika kuantum. \emph{Density functional theory} (DFT) adalah salah satu jawaban paling berhasil untuk masalah tersebut.
+
+\section{Hamiltonian sistem elektron dan inti}
+
+Tinjau sebuah sistem yang terdiri atas $M$ inti atom (muatan $Z_I e$, massa $M_I$, posisi $\vR_I$) dan
+$N$ elektron (massa $m_e$, posisi $\vr_i$). Dengan mengabaikan efek relativistik dan medan luar,
+Hamiltonian non-relativistiknya adalah
+\begin{multline}\label{eq:H-total}
+\hat H = -\sum_{I=1}^{M}\frac{\hbar^2}{2M_I}\nabla_I^2
+         -\sum_{i=1}^{N}\frac{\hbar^2}{2m_e}\nabla_i^2
+         -\sum_{i,I}\frac{Z_I e^2}{4\pi\varepsilon_0|\vr_i-\vR_I|}\\
+         +\frac12\sum_{i\neq j}\frac{e^2}{4\pi\varepsilon_0|\vr_i-\vr_j|}
+         +\frac12\sum_{I\neq J}\frac{Z_IZ_J e^2}{4\pi\varepsilon_0|\vR_I-\vR_J|}.
+\end{multline}
+Kelima suku tersebut berturut-turut adalah energi kinetik inti ($\hat T_n$), energi kinetik elektron
+($\hat T_e$), tarikan elektron--inti ($\hat V_{en}$), tolakan elektron--elektron ($\hat V_{ee}$), dan
+tolakan inti--inti ($\hat V_{nn}$).
+
+\paragraph{Satuan atomik.} Konstanta $\hbar$, $m_e$, $e$, dan $4\pi\varepsilon_0$ muncul berulang kali.
+Dalam \eng{atomic units} (a.u.) keempatnya diberi nilai satu. Satuan panjang menjadi radius Bohr
+$a_0 = \SI{0.529177}{\angstrom}$ dan satuan energi menjadi Hartree,
+$\SI{1}{\Hartree} = \SI{27.2114}{\electronvolt}$. Quantum ESPRESSO memakai \emph{Rydberg} atomic units,
+dengan $\SI{1}{\Ry} = \tfrac12\,\si{\Hartree} = \SI{13.6057}{\electronvolt}$ (lihat \cref{app:satuan}).
+Dalam satuan atomik Hartree, \cref{eq:H-total} menjadi jauh lebih ringkas:
+\begin{equation}
+\hat H = -\sum_I\frac{\nabla_I^2}{2M_I} - \sum_i\frac{\nabla_i^2}{2}
+ - \sum_{i,I}\frac{Z_I}{|\vr_i-\vR_I|} + \frac12\sum_{i\neq j}\frac{1}{|\vr_i-\vr_j|}
+ + \frac12\sum_{I\neq J}\frac{Z_IZ_J}{|\vR_I-\vR_J|}.
+\end{equation}
+Mulai saat ini kita memakai satuan atomik Hartree kecuali disebutkan lain.
+
+\section{Pendekatan Born--Oppenheimer}\label{sec:BO}
+
+Inti atom paling ringan (proton) sudah sekitar 1836 kali lebih berat daripada elektron. Akibatnya,
+elektron bergerak jauh lebih cepat dan praktis ``langsung'' menyesuaikan diri dengan konfigurasi
+inti sesaat. Pendekatan Born--Oppenheimer (BO) memanfaatkan pemisahan skala waktu ini: posisi inti
+$\{\vR_I\}$ diperlakukan sebagai \emph{parameter} tetap, dan kita menyelesaikan masalah elektronik
+\begin{equation}\label{eq:H-el}
+\hat H_e\,\Psi(\vr_1,\ldots,\vr_N;\{\vR\}) = E_e(\{\vR\})\,\Psi(\vr_1,\ldots,\vr_N;\{\vR\}),
+\qquad
+\hat H_e = \hat T_e + \hat V_{ext} + \hat V_{ee},
+\end{equation}
+dengan $\hat V_{ext}=\sum_i\vext(\vr_i)$ dan $\vext(\vr) = -\sum_I Z_I/|\vr-\vR_I|$ adalah potensial
+``eksternal'' yang dirasakan elektron akibat inti. Energi total sistem untuk konfigurasi inti tertentu
+adalah
+\begin{equation}\label{eq:PES}
+E_\mathrm{tot}(\{\vR\}) = E_e(\{\vR\}) + E_{nn}(\{\vR\}).
+\end{equation}
+Fungsi $E_\mathrm{tot}(\{\vR\})$ disebut \eng{potential energy surface} (PES). Hampir semua yang
+akan kita hitung dalam catatan ini adalah informasi tentang PES:
+\begin{itemize}
+  \item \textbf{geometri setimbang} adalah minimum PES (\cref{ch:relaksasi});
+  \item \textbf{gaya} pada inti adalah $\mathbf F_I = -\partial E_\mathrm{tot}/\partial \vR_I$;
+  \item \textbf{energi adsorpsi} adalah selisih nilai PES antara dua konfigurasi (\cref{ch:konsep-ads});
+  \item \textbf{fonon} berasal dari turunan kedua PES di sekitar minimum.
+\end{itemize}
+
+\begin{catatan}
+Pendekatan BO sangat baik untuk sebagian besar persoalan material keadaan dasar. Ia mulai bermasalah
+bila dua permukaan energi elektronik saling mendekat (misalnya pada reaksi fotokimia) atau untuk
+efek kuantum inti ringan seperti hidrogen pada suhu rendah. Kedua kasus itu di luar cakupan catatan ini.
+\end{catatan}
+
+\section{Dinding eksponensial fungsi gelombang}\label{sec:dinding}
+
+Persamaan~\eqref{eq:H-el} masih merupakan persamaan diferensial parsial dalam $3N$ variabel (ditambah
+spin). Untuk merasakan beratnya masalah ini, misalkan kita menyimpan $\Psi$ pada grid dengan hanya
+$p=10$ titik per dimensi. Banyaknya bilangan yang perlu disimpan adalah $p^{3N}$. Untuk satu molekul
+air ($N=10$) itu berarti $10^{30}$ bilangan, jauh melebihi kapasitas seluruh penyimpanan data di Bumi.
+Kohn menyebut fenomena ini sebagai \emph{exponential wall}~\cite{Kohn1999}. \Cref{fig:dinding}
+membandingkan biaya penyimpanan ini dengan biaya menyimpan \emph{kerapatan elektron} $n(\vr)$, yang
+selalu hanya membutuhkan $p^3$ bilangan berapa pun jumlah elektronnya.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.62\textwidth, height=0.36\textwidth,
+  ymode=log, xmin=0.5, xmax=20.5, ymin=1e1, ymax=1e64,
+  xlabel={Jumlah elektron $N$},
+  ylabel={Bilangan yang disimpan},
+  ytick={1e3,1e12,1e24,1e36,1e48,1e60},
+  tick label style={font=\scriptsize}, label style={font=\small},
+  axis lines=left, legend style={draw=none, font=\scriptsize, at={(0.03,0.97)}, anchor=north west},
+  every axis plot/.append style={thick},
+]
+\addplot[oired, mark=*, mark size=1.2pt, domain=1:20, samples=20] {10^(3*x)};
+\addlegendentry{fungsi gelombang $\Psi$: $p^{3N}$}
+\addplot[oiblue, mark=square*, mark size=1.2pt, domain=1:20, samples=20] {1000};
+\addlegendentry{kerapatan $n(\mathbf r)$: $p^{3}$}
+\addplot[black!50, dashed, thin, domain=0.5:20.5] {1e23};
+\node[font=\scriptsize, anchor=south east, black!60] at (axis cs:20.3,1e23) {$\sim$ seluruh data digital dunia};
+\end{axis}
+\end{tikzpicture}
+\caption{Banyaknya bilangan yang dibutuhkan untuk menyimpan fungsi gelombang $N$ elektron pada grid
+dengan $p=10$ titik per dimensi, dibandingkan dengan kerapatan elektron. Garis putus-putus adalah
+orde besaran seluruh data digital dunia (sekitar $10^{23}$~bita), hanya sebagai pembanding.}
+\label{fig:dinding}
+\end{figure}
+
+Pesan dari \cref{fig:dinding} sebetulnya sederhana saja.  Kita membutuhkan formulasi yang tidak memakai $\Psi$
+secara eksplisit. DFT menyediakan formulasi semacam itu dengan menjadikan $n(\vr)$ sebagai variabel
+utama.
+
+\section{Kerapatan elektron}
+
+Kerapatan elektron didefinisikan sebagai
+\begin{equation}\label{eq:density}
+n(\vr) = N\sum_{\sigma_1\ldots\sigma_N}\int \dd\vr_2\cdots\dd\vr_N\,
+|\Psi(\vr\sigma_1,\vr_2\sigma_2,\ldots,\vr_N\sigma_N)|^2,
+\qquad \int n(\vr)\dd\vr = N.
+\end{equation}
+Besaran ini dapat diukur (misalnya melalui difraksi sinar-X) dan mudah divisualisasikan. Energi
+interaksi elektron dengan inti dapat ditulis \emph{eksak} sebagai fungsional kerapatan,
+\begin{equation}
+\langle\Psi|\hat V_{ext}|\Psi\rangle = \int \vext(\vr)\,n(\vr)\dd\vr .
+\end{equation}
+Untuk energi kinetik dan tolakan elektron--elektron hal ini tidak berlaku secara sederhana.  Di sinilah seluruh kesulitan DFT berada.
+
+\section{Pendekatan Hartree}
+
+Langkah paling sederhana adalah mengandaikan elektron bergerak \emph{bebas satu sama lain} dalam
+suatu medan rata-rata. Fungsi gelombang dituliskan sebagai hasil kali orbital satu-elektron,
+$\Psi_H = \phi_1(\vr_1)\phi_2(\vr_2)\cdots\phi_N(\vr_N)$. Minimisasi $\langle\Psi_H|\hat
+H_e|\Psi_H\rangle$ terhadap orbital (dengan syarat normalisasi) menghasilkan persamaan Hartree,
+\begin{equation}\label{eq:hartree}
+\Big[-\tfrac12\nabla^2 + \vext(\vr) + \vH(\vr)\Big]\phi_i(\vr) = \varepsilon_i\phi_i(\vr),
+\qquad
+\vH(\vr) = \int\frac{n(\vr')}{|\vr-\vr'|}\dd\vr' .
+\end{equation}
+Potensial Hartree $\vH$ adalah potensial elektrostatik klasik dari seluruh awan elektron. Karena
+$\vH$ bergantung pada $n=\sum_i|\phi_i|^2$, yang bergantung pada solusi persamaan itu sendiri,
+persamaan~\eqref{eq:hartree} harus diselesaikan secara \emph{self-consistent}: tebak $n$, hitung
+$\vH$, selesaikan persamaan, perbarui $n$, ulangi sampai tidak berubah. Pola \eng{self-consistent field}
+(SCF) ini akan kita temui lagi pada persamaan Kohn--Sham dan merupakan inti dari setiap perhitungan
+\code{pw.x}.
+
+Pendekatan Hartree memiliki dua cacat. Pertama, fungsi gelombang hasil kali tidak antisimetrik
+sehingga melanggar prinsip Pauli. Kedua, setiap elektron berinteraksi dengan $\vH$ yang juga memuat
+kerapatannya sendiri sehingga ada \emph{self-interaction} yang tidak fisis.
+
+\section{Pendekatan Hartree--Fock}
+
+Fermion menuntut $\Psi$ berubah tanda bila dua koordinat elektron ditukar. Fungsi gelombang
+antisimetrik paling sederhana adalah determinan Slater,
+\begin{equation}
+\Psi_\mathrm{HF} = \frac{1}{\sqrt{N!}}
+\begin{vmatrix}
+\phi_1(\mathbf x_1) & \phi_2(\mathbf x_1) & \cdots & \phi_N(\mathbf x_1)\\
+\vdots & \vdots & \ddots & \vdots\\
+\phi_1(\mathbf x_N) & \phi_2(\mathbf x_N) & \cdots & \phi_N(\mathbf x_N)
+\end{vmatrix},
+\qquad \mathbf x\equiv(\vr,\sigma).
+\end{equation}
+Minimisasi energi menghasilkan persamaan Hartree--Fock (HF) yang mengandung tambahan suku
+\emph{pertukaran} (\eng{exchange}) non-lokal:
+\begin{equation}\label{eq:hf}
+\Big[-\tfrac12\nabla^2 + \vext + \vH\Big]\phi_i(\mathbf x)
+-\sum_j\int\frac{\phi_j^*(\mathbf x')\phi_i(\mathbf x')}{|\vr-\vr'|}\dd\mathbf x'\;\phi_j(\mathbf x)
+= \varepsilon_i\phi_i(\mathbf x).
+\end{equation}
+Suku pertukaran menghapus \emph{self-interaction} secara eksak dan menimbulkan ``lubang
+pertukaran'' (\eng{exchange hole}) di sekitar setiap elektron: elektron dengan spin sama saling
+menghindar. HF adalah teori variasional yang cukup baik, tetapi mengabaikan \emph{korelasi}, yaitu
+kecenderungan elektron (dengan spin apa pun) untuk saling menghindar akibat tolakan Coulomb secara
+dinamis. Energi korelasi didefinisikan sebagai
+\begin{equation}
+E_c = E_\mathrm{eksak} - E_\mathrm{HF}.
+\end{equation}
+Meski kecil dibandingkan energi total (orde 1\%), $E_c$ sebanding dengan energi ikatan kimia,
+sehingga HF umumnya buruk untuk energi reaksi dan sangat buruk untuk logam (HF meramalkan rapat
+keadaan nol di tingkat Fermi pada gas elektron homogen).
+
+\begin{intisari}[Ringkasan perbandingan]
+\begin{tabularx}{\linewidth}{@{}lXX@{}}
+\toprule
+Metode & Yang ditangani & Yang hilang \\
+\midrule
+Hartree & elektrostatik rata-rata & Pauli, self-interaction, korelasi \\
+Hartree--Fock & Pauli (pertukaran eksak) & korelasi \\
+DFT (Kohn--Sham) & pertukaran \emph{dan} korelasi lewat $\Exc[n]$ & hanya keterbatasan $\Exc$ pendekatan \\
+\bottomrule
+\end{tabularx}
+\end{intisari}
+
+\section{Peta jalan}
+
+Bab berikutnya membahas dua teorema Hohenberg--Kohn yang menjamin bahwa $n(\vr)$ cukup untuk
+menentukan seluruh sifat keadaan dasar, lalu skema Kohn--Sham yang mengubah gagasan tersebut menjadi
+persamaan satu-elektron yang mirip \cref{eq:hartree}. Bab~\ref{ch:xc} membahas pendekatan untuk
+fungsional pertukaran-korelasi, sedangkan \cref{ch:kristal,ch:pw-pp} menyiapkan fondasi perlengkapan untuk penerapan pada kristal.
+
+\begin{latihan}
+\item Tunjukkan bahwa $\SI{1}{\Ry} = \SI{13.6057}{\electronvolt}$ dan $\SI{1}{\bohr} = \SI{0.529177}{\angstrom}$
+  berdasarkan definisi satuan atomik.
+\item Perkirakan rasio kecepatan khas elektron dan inti untuk atom hidrogen dengan menganggap
+  energi kinetik keduanya sebanding. Mengapa rasio ini membenarkan pendekatan Born--Oppenheimer?
+\item Berapa banyak bilangan kompleks (presisi ganda, 16~bita) yang diperlukan untuk menyimpan fungsi
+  gelombang silikon kristal dalam sel primitif (8 elektron valensi) bila tiap dimensi didiskretkan
+  dengan 20 titik? Bandingkan dengan kerapatannya.
+\item Tunjukkan bahwa determinan Slater dengan dua orbital identik bernilai nol. Kaitkan dengan
+  prinsip larangan Pauli.
+\item Untuk atom hidrogen (satu elektron), tunjukkan bahwa suku Hartree dan suku pertukaran pada
+  \cref{eq:hf} saling menghapus. Apa artinya bagi pendekatan Hartree murni?
+\end{latihan}

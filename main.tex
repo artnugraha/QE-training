@@ -1,0 +1,53 @@
+\documentclass[11pt, a4paper, twoside, openany]{book}
+\input{preamble}
+
+\title{Density Functional Theory dan Quantum ESPRESSO\\[4pt]
+\large Catatan Kuliah: dari Dasar Teori hingga Adsorpsi pada Material 2D}
+\date{Desember 2026}
+
+\begin{document}
+\frontmatter
+\input{frontmatter/title}
+\input{frontmatter/pengantar}
+\tableofcontents
+\input{frontmatter/notasi}
+
+\mainmatter
+% ------------------------------------------------------------------ Bagian I
+\part{Dasar Density Functional Theory}\label{part:dasar}
+\include{chapters/ch01_banyak_elektron}
+\include{chapters/ch02_hk_ks}
+\include{chapters/ch03_xc}
+\include{chapters/ch04_kristal}
+\include{chapters/ch05_pw_pp}
+
+% ------------------------------------------------------------------ Bagian II
+\part{DFT dalam Quantum ESPRESSO}\label{part:qe}
+\include{chapters/ch06_ekosistem}
+\include{chapters/ch07_input}
+\include{chapters/ch08_konvergensi}
+\include{chapters/ch09_relaksasi}
+\include{chapters/ch10_pascaproses}
+\include{chapters/ch11_masalah}
+
+% ------------------------------------------------------------------ Bagian III
+\part{Sifat Elektronik Material 2D}\label{part:2d}
+\include{chapters/ch12_slab}
+\include{chapters/ch13_graphene}
+\include{chapters/ch14_mos2}
+
+% ------------------------------------------------------------------ Bagian IV
+\part{Adsorpsi pada Material 2D}\label{part:ads}
+\include{chapters/ch15_konsep_ads}
+\include{chapters/ch16_ads_graphene}
+\include{chapters/ch17_ads_mos2}
+
+\appendix
+\include{appendix/a_satuan}
+\include{appendix/b_kata_kunci}
+\include{appendix/c_reproduksi}
+
+\backmatter
+\bibliographystyle{unsrtnat}
+\bibliography{refs}
+\end{document}

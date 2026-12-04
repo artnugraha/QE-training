@@ -1,0 +1,42 @@
+&CONTROL
+  pseudo_dir = './pseudo'
+  calculation = 'vc-relax'
+  prefix = 'bulk_vc'
+  outdir = './tmp'
+  tprnfor = .true.
+  tstress = .true.
+  forc_conv_thr = 0.0001
+  etot_conv_thr = 1e-06
+/
+&SYSTEM
+  ibrav = 4
+  celldm(1) = 6.028226338
+  celldm(3) = 3.855799373
+  nat = 6
+  ntyp = 2
+  ecutwfc = 35
+  ecutrho = 280
+  occupations = 'fixed'
+  vdw_corr = 'dft-d3'
+  dftd3_version = 4
+/
+&ELECTRONS
+  conv_thr = 1e-10
+/
+&IONS
+/
+&CELL
+  press_conv_thr = 0.2
+/
+ATOMIC_SPECIES
+  Mo    95.950  Mo_ONCV_PBE-1.0.oncvpsp.upf
+  S     32.060  s_pbe_v1.4.uspp.F.UPF
+ATOMIC_POSITIONS crystal
+  Mo 0.333333333 0.666666667 0.250000000
+  Mo 0.666666667 0.333333333 0.750000000
+  S  0.333333333 0.666666667 0.621000000
+  S  0.666666667 0.333333333 0.121000000
+  S  0.666666667 0.333333333 0.379000000
+  S  0.333333333 0.666666667 0.879000000
+K_POINTS automatic
+  15 15 4 0 0 0

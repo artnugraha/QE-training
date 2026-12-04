@@ -1,0 +1,182 @@
+\chapter{Adsorpsi pada Graphene}\label{ch:ads-graphene}
+
+\begin{intisari}[Tujuan bab]
+Menyusun dan menjalankan perhitungan adsorpsi H, \ce{H2O}, dan \ce{NO2} pada graphene langkah demi langkah:
+membangun struktur, menulis input, menjalankan relaksasi, menghitung energi adsorpsi, dan menganalisis
+transfer muatan serta PDOS. Bab ini berupa panduan kerja. Pembaca menjalankan perhitungan untuk memperoleh hasilnya.
+\end{intisari}
+
+\section{Gambaran ketiga sistem}
+
+Sebelum menghitung, ada baiknya kita menebak apa yang akan terjadi. Tebakan ini kemudian diuji oleh
+perhitungan.
+\begin{itemize}
+  \item \textbf{H} adalah radikal. Ia dapat membentuk ikatan kovalen C--H dengan mengubah satu atom C dari $sp^2$
+        menjadi kira-kira $sp^3$. Atom C tersebut tertarik keluar bidang. Elektron $p_z$ yang tidak lagi
+        berpasangan pada subkisi seberangnya menimbulkan momen magnetik sekitar $1\,\mu_\mathrm{B}$~\cite{Casolo2009}.
+  \item \textbf{\ce{H2O}} adalah molekul tertutup tanpa elektron tak berpasangan. Interaksinya dengan graphene
+        lemah (fisisorpsi), didominasi dispersi dan elektrostatik, dengan transfer muatan yang sangat kecil~\cite{Leenaerts2008}.
+  \item \textbf{\ce{NO2}} memiliki orbital molekul setengah terisi di bawah tingkat Fermi graphene, sehingga
+        menarik elektron dari graphene (akseptor). Graphene menjadi terdoping tipe-$p$. Mekanisme ini
+        dimanfaatkan sensor gas berbasis graphene~\cite{Schedin2007,Leenaerts2008}.
+\end{itemize}
+
+\section{Langkah 1: membangun struktur dengan ASE}
+
+\begin{lstlisting}[style=py, basicstyle=\ttfamily\footnotesize, frame=single, rulecolor=\color{black!30}]
+import numpy as np
+from ase import Atoms
+from ase.build import graphene
+
+a0, c, zslab = 2.4668, 17.0, 5.0          # a0 dari vc-relax (Bab 13)
+sub = graphene(formula="C2", a=a0, size=(4, 4, 1), vacuum=None)
+sub.cell[2] = [0, 0, c]
+sub.positions[:, 2] = zslab               # lapisan di z = 5 Å
+
+# molekul NO2: N di bawah, kedua O ke atas (sudut ~134 derajat, N-O ~1.20 A)
+th, r = np.radians(67.0), 1.20
+no2 = Atoms("NO2", positions=[[0, 0, 0], [r*np.sin(th), 0, r*np.cos(th)],
+                              [-r*np.sin(th), 0, r*np.cos(th)]])
+site = sub.positions[13, :2]              # satu atom C dekat pusat sel (situs top)
+no2.positions[:, :2] += site
+no2.positions[:, 2] += zslab + 3.0        # 3 Å di atas bidang graphene
+system = sub + no2
+system.write("gr_NO2.xyz")                # selalu periksa visual sebelum menghitung!
+\end{lstlisting}
+Fungsi-fungsi yang setara (dengan pilihan situs top, bridge, hollow) tersedia di
+\code{scripts/calc\_ads.py}. Untuk setiap molekul, cobalah beberapa situs dan orientasi awal:
+\begin{center}
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Adsorbat & Situs awal & Orientasi yang dicoba \\
+\midrule
+H & top & H ditempatkan \SI{1.1}{\angstrom} di atas C \\
+\ce{H2O} & hollow, top, bridge & kedua H ke bawah; satu H ke bawah; O ke bawah \\
+\ce{NO2} & top, hollow, bridge & N ke bawah; kedua O ke bawah \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Langkah 2: input \texttt{pw.x}}
+
+Input berikut dibangkitkan oleh \code{scripts/make\_ads\_inputs.py} untuk \ce{NO2} pada graphene $4\times4$.
+Perhatikan tiga hal: spin terpolarisasi dengan magnetisasi awal pada N dan O, koreksi dipol, dan atom C yang
+jauh dari molekul dibekukan dengan \texttt{0 0 0}. Daftar posisi atom ditampilkan sebagian. File lengkapnya tersedia di
+\texttt{inputs/ads\_gr\_NO2.in}.
+\qefile[linerange={1-56,82-86}]{ads_gr_NO2.in}
+
+Molekul bebas dihitung di sel yang sama, hanya di titik Γ, dengan okupasi tetap dan magnetisasi total
+dikunci satu elektron (cuplikan \texttt{\&SYSTEM}):
+\qefile[linerange={10-23}]{ads_mol_NO2.in}
+
+\section{Langkah 3: menjalankan}
+
+Jalankan perintah berikut secara berurutan. Setiap baris dapat dijalankan secara terpisah. Skrip melewati perhitungan yang sudah
+selesai.
+\begin{shell}
+cd scripts && export PYTHONPATH=$PWD
+python calc_ads_ecut.py            # langkah 0: uji cutoff (Bab 15)
+python calc_ads.py sub             # graphene 4x4 dan MoS2 3x3 bersih
+python calc_ads.py mol             # H2, H, H2O, NO2 dalam sel yang sama
+python calc_ads.py gr              # relaksasi H, H2O, NO2 pada graphene
+python calc_ads_analysis.py gr+NO2@C-top gr+H2O@hollow-gr gr+H@C-top
+\end{shell}
+Selama perhitungan berjalan, pantau:
+\begin{shell}
+grep -E "^!|total magnetization|Total force" ../qe/ads/gr_NO2_C-top_e35.out | tail
+\end{shell}
+Energi total (baris \texttt{!}) harus turun dari langkah ke langkah, gaya total mengecil, dan magnetisasi
+total untuk sistem \ce{NO2} dan H tetap mendekati $1\,\mu_\mathrm{B}$.
+
+\section{Langkah 4: menghitung energi adsorpsi}
+
+Setelah semua perhitungan selesai, energi dibaca dari file JSON yang ditulis \code{calc\_ads.py}:
+\begin{lstlisting}[style=py, basicstyle=\ttfamily\footnotesize, frame=single, rulecolor=\color{black!30}]
+import json
+R = json.load(open("data/ads_results_e35.json"))       # energi dalam eV
+E = lambda k: R[k]["E"]
+Eads_H2O = E("gr+H2O@hollow-gr") - E("gr") - E("mol_H2O_gr")
+Eads_NO2 = E("gr+NO2@C-top")     - E("gr") - E("mol_NO2_gr")
+dE_H     = E("gr+H@C-top")       - E("gr") - 0.5 * E("mol_H2_gr")   # relatif 1/2 H2
+Eb_H     = E("gr+H@C-top")       - E("gr") - E("mol_H_gr")          # relatif atom H
+print(f"{Eads_H2O:.3f} {Eads_NO2:.3f} {dE_H:.3f} {Eb_H:.3f}  (eV)")
+\end{lstlisting}
+
+\begin{awas}[Pemeriksaan kewajaran]
+\begin{itemize}[leftmargin=*]
+  \item $E_\mathrm b(\mathrm H) - \Delta E_\mathrm H$ harus sama dengan $\tfrac12E(\ce{H2}) - E(\mathrm H)$, yaitu minus
+        setengah energi ikat \ce{H2}. Bila tidak, ada kesalahan penamaan file.
+  \item Fisisorpsi \ce{H2O} seharusnya menghasilkan $|\Eads|$ yang kecil (jauh di bawah \SI{1}{\electronvolt}) dan jarak
+        molekul--graphene sekitar \SI{3}{\angstrom}. Nilai yang jauh lebih besar biasanya berarti ada kesalahan.
+  \item Ulangi $\Eads$ untuk \ce{H2O} \emph{tanpa} koreksi D3. Perbedaannya menunjukkan seberapa besar peran
+        dispersi (\cref{sec:vdw}).
+\end{itemize}
+\end{awas}
+
+\section{Langkah 5: geometri dan magnetisme}
+
+Ambil geometri akhir (ASE: \texttt{read("x.out", format="espresso-out", index=-1)}) dan catat:
+\begin{itemize}
+  \item tinggi adsorpsi (jarak vertikal atom molekul terendah ke bidang graphene);
+  \item jarak ikatan C--H dan pergeseran vertikal atom C di bawah H (\eng{puckering});
+  \item panjang ikatan N--O dan sudut O--N--O \ce{NO2} sebelum dan sesudah adsorpsi: pemanjangan N--O
+        merupakan petunjuk bahwa orbital antiikat molekul menerima elektron;
+  \item magnetisasi total dan absolut (\texttt{total magnetization}, \texttt{absolute magnetization}).
+\end{itemize}
+
+\section{Langkah 6: transfer muatan dan PDOS}
+
+\code{calc\_ads\_analysis.py} melakukan analisis \cref{eq:drho,eq:dQ}:
+\begin{enumerate}
+  \item SCF graphene saja dan molekul saja pada geometri akhir sistem gabungan;
+  \item \code{pp.x} (\kw{plot_num = 0}, format cube) untuk ketiga kerapatan;
+  \item $\Delta\rho$, rata-rata bidang $\Delta\bar\rho(z)$, dan integral kumulatif $\Delta Q(z)$;
+  \item \code{projwfc.x} untuk muatan Löwdin dan PDOS.
+\end{enumerate}
+Inti perhitungan $\Delta Q(z)$ dalam Python:
+\begin{lstlisting}[style=py, basicstyle=\ttfamily\footnotesize, frame=single, rulecolor=\color{black!30}]
+import numpy as np
+from ase.io.cube import read_cube_data
+rho_ab, at = read_cube_data("rho_comb.cube")          # e/bohr^3
+rho_a, _   = read_cube_data("rho_sub.cube")
+rho_b, _   = read_cube_data("rho_mol.cube")
+drho = rho_ab - rho_a - rho_b
+bohr = 0.529177
+area = np.linalg.norm(np.cross(at.cell[0], at.cell[1])) / bohr**2
+dz   = at.cell[2, 2] / bohr / drho.shape[2]
+dQ   = np.cumsum(drho.mean(axis=(0, 1))) * area * dz   # elektron, dari bawah ke atas
+\end{lstlisting}
+$\Delta Q$ pada bidang di antara graphene dan molekul memperkirakan jumlah elektron yang berpindah: nilai
+\emph{negatif} berarti graphene kehilangan elektron ke molekul. Untuk \ce{NO2}, tanda ini diharapkan negatif
+(akseptor). Untuk \ce{H2O}, besarnya diharapkan jauh lebih kecil.
+
+Pada PDOS spin terpolarisasi \ce{NO2}/graphene, carilah orbital molekul \ce{NO2} (proyeksi pada N dan O) di
+dekat $\EF$: keadaan spin-up dan spin-down yang terbelah, dengan salah satunya kosong di atas $\EF$. Letak
+$\EF$ relatif terhadap titik Dirac graphene juga menunjukkan arah doping. Skrip \code{fig\_ads.py} membuat
+grafik PDOS (spin-up ke atas, spin-down ke bawah), $\Delta Q(z)$, dan irisan $\Delta\rho$.
+
+\section{Lembar kerja}
+
+\begin{center}
+\small
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Adsorbat & Situs & $\Eads$ (eV) & tinggi (Å) & $\Delta Q$ (e) & momen ($\mu_\mathrm{B}$) \\
+\midrule
+H (relatif $\tfrac12$\ce{H2}) & & & & & \\
+\ce{H2O} & & & & & \\
+\ce{NO2} & & & & & \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{latihan}
+\item Jalankan langkah 1--6 untuk ketiga adsorbat dan isi lembar kerja di atas.
+\item Bandingkan $\Eads$ \ce{NO2} untuk orientasi N-ke-bawah dan O-ke-bawah. Orientasi mana yang lebih stabil?
+\item Hitung $\Eads$ H pada \eng{supercell} $3\times3$, $4\times4$, dan $5\times5$. Bagaimana kecenderungannya?
+  Kaitkan dengan interaksi antaradsorbat dan sifat magnet subkisi.
+\item Ulangi \ce{NO2}/graphene tanpa spin (\kw{nspin = 1}). Berapa galat yang muncul pada $\Eads$?
+\item Pindahkan \ce{NO2} sejauh \SI{6}{\angstrom} dari graphene dalam sel yang sama dan hitung energinya. Apakah
+  hasilnya sama dengan $E_\mathrm{graphene}+E_{\ce{NO2}}$? Jelaskan sumber perbedaannya.
+\end{latihan}

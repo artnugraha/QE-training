@@ -1,0 +1,241 @@
+\chapter{Teorema Hohenberg--Kohn dan Persamaan Kohn--Sham}\label{ch:hk-ks}
+
+\begin{intisari}[Tujuan bab]
+Memahami dua teorema Hohenberg--Kohn, menurunkan persamaan Kohn--Sham, mengenali arti fisis (dan
+batasan) nilai eigen Kohn--Sham, serta memahami siklus \eng{self-consistent field} (SCF) yang
+dijalankan oleh setiap program DFT.
+\end{intisari}
+
+\section{Teorema Hohenberg--Kohn}
+
+Pada tahun 1964 Hohenberg dan Kohn~\cite{Hohenberg1964} membuktikan dua pernyataan yang menjadi
+fondasi DFT. Keduanya berlaku untuk keadaan dasar sistem $N$ elektron yang bergerak dalam potensial
+eksternal $\vext(\vr)$.
+
+\paragraph{Teorema I (pemetaan).} Potensial eksternal $\vext(\vr)$ ditentukan secara unik (sampai
+konstanta tambahan) oleh kerapatan keadaan dasar $n_0(\vr)$.
+
+Karena $\vext$ dan $N=\int n_0$ menentukan Hamiltonian secara lengkap, \emph{semua}
+sifat keadaan dasar, termasuk fungsi gelombang itu sendiri, merupakan fungsional dari $n_0$.
+
+\begin{proof}[Sketsa bukti (reductio ad absurdum)]
+Misalkan dua potensial $v_1$ dan $v_2$ yang berbeda lebih dari konstanta menghasilkan keadaan dasar
+$\Psi_1\neq\Psi_2$ dengan kerapatan yang sama, $n_0$. Prinsip variasi untuk $\hat H_1$ memberikan
+\[
+E_1 < \langle\Psi_2|\hat H_1|\Psi_2\rangle = E_2 + \int[v_1-v_2]\,n_0\dd\vr .
+\]
+Dengan menukar indeks 1 dan 2 diperoleh $E_2 < E_1 + \int[v_2-v_1]\,n_0\dd\vr$. Menjumlahkan kedua
+ketaksamaan menghasilkan $E_1+E_2<E_1+E_2$, sebuah kontradiksi. Jadi tidak mungkin dua potensial
+berbeda menghasilkan kerapatan keadaan dasar yang sama.
+\end{proof}
+
+\paragraph{Teorema II (prinsip variasi).} Terdapat fungsional energi
+\begin{equation}\label{eq:EHK}
+E_v[n] = F[n] + \int \vext(\vr)\,n(\vr)\dd\vr,
+\qquad F[n] = \min_{\Psi\to n}\langle\Psi|\hat T+\hat V_{ee}|\Psi\rangle,
+\end{equation}
+yang mencapai nilai minimumnya, yaitu energi keadaan dasar $E_0$, tepat pada kerapatan keadaan dasar
+$n_0$. Fungsional $F[n]$ bersifat \emph{universal}: ia sama untuk semua sistem (atom, molekul,
+kristal) karena tidak bergantung pada $\vext$. Definisi \eng{constrained search} pada
+\cref{eq:EHK} berasal dari Levy~\cite{Levy1979}.
+
+\begin{awas}[Kabar baik dan kabar buruk]
+Teorema Hohenberg--Kohn adalah pernyataan keberadaan. Ia menjamin bahwa $F[n]$ \emph{ada}, tetapi tidak
+memberi tahu bentuknya. Seluruh ``seni'' DFT praktis terletak pada pendekatan untuk bagian $F[n]$
+yang tidak diketahui.
+\end{awas}
+
+\section{Gagasan Kohn--Sham}
+
+Percobaan awal menuliskan $F[n]$ secara eksplisit (model Thomas--Fermi) gagal terutama karena energi
+kinetik $T[n]$ sulit didekati sebagai fungsional kerapatan secara langsung. Model tersebut bahkan
+tidak menghasilkan ikatan kimia. Kohn dan Sham~\cite{Kohn1965} pada 1965 mengusulkan jalan memutar
+yang cerdas: gantikan sistem elektron yang saling berinteraksi dengan \emph{sistem bantu} elektron
+\emph{tanpa interaksi} yang dipaksa memiliki kerapatan yang sama (\cref{fig:ks-map}).
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners=2pt, align=center, minimum width=4.6cm, minimum height=2.5cm, font=\small},
+  el/.style={circle, fill=oiblue, inner sep=1.6pt},
+]
+\node[box, fill=oired!6] (A) at (0,0) {};
+\node[font=\small\bfseries, anchor=north] at (A.north) {Sistem riil};
+\node[font=\footnotesize, anchor=south] at (A.south) {$\hat T+\hat V_{ee}+\hat V_{ext}$};
+\node[box, fill=oiblue!6] (B) at (7.2,0) {};
+\node[font=\small\bfseries, anchor=north] at (B.north) {Sistem bantu Kohn--Sham};
+\node[font=\footnotesize, anchor=south] at (B.south) {$\hat T_s+\hat V_\mathrm{eff}$ (tanpa interaksi)};
+% elektron yang saling berinteraksi
+\foreach \p in {(-1.2,0.1),(-0.3,0.45),(0.6,-0.1),(1.25,0.4),(-0.6,-0.4),(0.3,-0.45)}
+  \node[el] at \p {};
+\draw[oired, thick, decorate, decoration={snake, amplitude=0.8pt, segment length=3pt}]
+  (-1.2,0.1)--(-0.3,0.45) (-0.3,0.45)--(0.6,-0.1) (0.6,-0.1)--(1.25,0.4)
+  (-0.6,-0.4)--(0.3,-0.45) (-1.2,0.1)--(-0.6,-0.4) (0.6,-0.1)--(0.3,-0.45);
+% elektron bebas
+\begin{scope}[shift={(7.2,0)}]
+\foreach \p in {(-1.2,0.1),(-0.3,0.45),(0.6,-0.1),(1.25,0.4),(-0.6,-0.4),(0.3,-0.45)}
+  \node[el] at \p {};
+\draw[oiblue!60, thin] (-1.7,-0.75) .. controls (-0.8,0.9) and (0.8,0.9) .. (1.7,-0.75);
+\end{scope}
+\draw[{Latex[length=2.2mm]}-{Latex[length=2.2mm]}, thick] (A.east) -- node[above, font=\small]
+  {kerapatan sama} node[below, font=\small] {$n(\mathbf r)$} (B.west);
+\end{tikzpicture}
+\caption{Ide pokok Kohn--Sham. Sistem elektron yang saling berinteraksi (garis bergelombang)
+digantikan oleh sistem elektron independen yang bergerak dalam potensial efektif
+$v_\mathrm{eff}(\mathbf r)$. Potensial ini dipilih sedemikian rupa sehingga kerapatan keduanya sama.}
+\label{fig:ks-map}
+\end{figure}
+
+Untuk sistem tanpa interaksi, keadaan dasar adalah satu determinan Slater dari orbital
+$\psi_i$ dan energi kinetiknya dapat dihitung eksak:
+\begin{equation}
+T_s[n] = \sum_{i}^{\mathrm{occ}} f_i\,\langle\psi_i|-\tfrac12\nabla^2|\psi_i\rangle,
+\qquad n(\vr) = \sum_i^{\mathrm{occ}} f_i\,|\psi_i(\vr)|^2,
+\end{equation}
+dengan $f_i$ bilangan okupasi. Fungsional universal lalu dipecah menjadi
+\begin{equation}\label{eq:F-split}
+F[n] = T_s[n] + E_\mathrm H[n] + \Exc[n],
+\qquad
+E_\mathrm H[n] = \frac12\iint\frac{n(\vr)n(\vr')}{|\vr-\vr'|}\dd\vr\dd\vr' .
+\end{equation}
+Persamaan~\eqref{eq:F-split} sekaligus mendefinisikan \textbf{energi pertukaran-korelasi}
+$\Exc[n]$: ia memuat \emph{semua} yang tidak tercakup dalam $T_s$ dan $E_\mathrm H$, yaitu
+pertukaran, korelasi, koreksi \eng{self-interaction}, serta selisih $T-T_s$. Keindahan skema
+Kohn--Sham adalah bahwa dua suku terbesar dihitung eksak, sedangkan bagian yang tidak diketahui
+relatif kecil dan ternyata cukup ``lokal'' sehingga bisa didekati dengan baik.
+
+\section{Persamaan Kohn--Sham}
+
+Minimisasi $E_v[n]$ terhadap orbital dengan syarat ortonormalitas,
+$\delta\{E_v - \sum_{ij}\lambda_{ij}(\langle\psi_i|\psi_j\rangle-\delta_{ij})\}=0$, menghasilkan
+\begin{equation}\label{eq:KS}
+\boxed{\;\Big[-\tfrac12\nabla^2 + \veff(\vr)\Big]\psi_i(\vr) = \varepsilon_i\,\psi_i(\vr),
+\qquad
+\veff(\vr) = \vext(\vr) + \vH(\vr) + \vxc(\vr)\;}
+\end{equation}
+dengan potensial pertukaran-korelasi
+\begin{equation}
+\vxc(\vr) = \frac{\delta\Exc[n]}{\delta n(\vr)} .
+\end{equation}
+Bentuknya persis seperti persamaan Hartree, \cref{eq:hartree}, ditambah satu suku $\vxc$.
+Bila $\Exc$ diketahui eksak, persamaan Kohn--Sham memberikan kerapatan dan energi keadaan dasar
+yang \emph{eksak}.
+
+\subsection{Energi total}
+Energi total bukan sekadar jumlah nilai eigen. Karena $\sum_i f_i\varepsilon_i$ menghitung tolakan
+Hartree dua kali dan memuat $\int\vxc n$, energi total ditulis sebagai
+\begin{equation}\label{eq:Etot-KS}
+E = \sum_i f_i\varepsilon_i - E_\mathrm H[n] + \Exc[n] - \int\vxc(\vr)n(\vr)\dd\vr + E_{nn}.
+\end{equation}
+Pada output \code{pw.x}, energi total dirinci menjadi \eng{one-electron contribution},
+\eng{hartree contribution}, \eng{xc contribution}, dan \eng{ewald contribution} ($E_{nn}$ dihitung
+dengan penjumlahan Ewald, lihat \cref{ch:pw-pp}). Mengenali suku-suku ini membantu saat membaca file
+output (\cref{ch:input}).
+
+\subsection{Spin}
+Untuk sistem magnetik atau radikal (misalnya atom H bebas atau molekul \ce{NO2} pada
+\cref{ch:ads-graphene}), kerapatan dipisah menurut spin, $n=n_\uparrow+n_\downarrow$, dan
+$\Exc[n_\uparrow,n_\downarrow]$ menghasilkan dua potensial $v_{\mathrm{xc},\sigma}$. Kita
+memperoleh dua set persamaan Kohn--Sham (\eng{spin-polarized} atau \eng{collinear} DFT). Di
+Quantum ESPRESSO ini diaktifkan dengan \kw{nspin = 2}.
+
+\section{Arti nilai eigen Kohn--Sham}\label{sec:eigen-ks}
+
+Orbital dan nilai eigen Kohn--Sham, secara formal, adalah besaran matematis bantu. Namun dua hasil
+penting memberi mereka makna:
+\begin{enumerate}
+  \item \textbf{Teorema Janak}~\cite{Janak1978}: $\varepsilon_i = \partial E/\partial f_i$. Nilai eigen
+  adalah turunan energi total terhadap okupasi orbital.
+  \item \textbf{Teorema ionisasi}: untuk fungsional eksak, nilai eigen orbital tertinggi yang terisi
+  sama dengan minus energi ionisasi, $\varepsilon_\mathrm{HOMO} = -I$.
+\end{enumerate}
+Nilai eigen lain \emph{tidak} dijamin sama dengan energi eksitasi. Celah pita Kohn--Sham,
+$E_g^\mathrm{KS}=\varepsilon_\mathrm{CBM}-\varepsilon_\mathrm{VBM}$, berbeda dari celah fundamental
+$E_g = I - A$ sebesar diskontinuitas turunan $\Delta_\mathrm{xc}$~\cite{Perdew1983,Sham1983}:
+\begin{equation}
+E_g = E_g^\mathrm{KS} + \Delta_\mathrm{xc}.
+\end{equation}
+Fungsional lokal dan semi-lokal (LDA, GGA) tidak memiliki diskontinuitas tersebut dan juga
+mengandung galat \eng{self-interaction}, sehingga celah pita yang dihitung biasanya \emph{terlalu
+kecil}. Kita akan melihat ini secara konkret: PBE memberi celah pita Si sekitar
+\SI{0.6}{\electronvolt} (\cref{ch:pascaproses}), sedangkan nilai eksperimen
+\SI{1.17}{\electronvolt} pada suhu rendah.
+
+\begin{catatan}
+Meski celah pita absolutnya kurang tepat, bentuk struktur pita Kohn--Sham, lokasi ekstremum pita,
+massa efektif, dan tren (misalnya perubahan celah pita terhadap regangan pada \cref{ch:mos2})
+biasanya cukup baik. Dalam praktik, struktur pita Kohn--Sham diperlakukan sebagai pendekatan pertama
+untuk struktur pita kuasipartikel.
+\end{catatan}
+
+\section{Siklus self-consistent field}\label{sec:scf}
+
+Karena $\veff$ bergantung pada $n$, dan $n$ bergantung pada orbital yang merupakan solusi persamaan
+dengan $\veff$ tersebut, persamaan Kohn--Sham diselesaikan secara iteratif. \Cref{fig:scf} menunjukkan
+siklusnya. Satu iterasi terdiri atas: membangun potensial dari kerapatan masukan, diagonalisasi
+(sebagian) Hamiltonian untuk orbital terisi, menghitung kerapatan keluaran, lalu \emph{mencampur}
+(\eng{mixing}) kerapatan masukan dan keluaran untuk iterasi berikutnya.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[node distance=7mm and 10mm,
+  proc/.style={draw, rounded corners=2pt, fill=oiblue!7, align=center, font=\small, minimum width=4.4cm, minimum height=8mm},
+  dec/.style={draw, diamond, aspect=2.3, fill=oiorange!12, align=center, font=\small, inner sep=1pt},
+  term/.style={draw, rounded rectangle, fill=oigreen!12, align=center, font=\small, minimum height=7mm},
+  arr/.style={-{Latex[length=2mm]}, thick}]
+\node[term] (start) {Posisi atom $\{\mathbf R_I\}$, tebakan awal $n^\mathrm{in}(\mathbf r)$};
+\node[proc, below=of start] (pot) {Bangun potensial\\ $v_\mathrm{eff}=v_\mathrm{ext}+v_\mathrm H[n^\mathrm{in}]+v_\mathrm{xc}[n^\mathrm{in}]$};
+\node[proc, below=of pot] (diag) {Selesaikan $\big[-\tfrac12\nabla^2+v_\mathrm{eff}\big]\psi_i=\varepsilon_i\psi_i$};
+\node[proc, below=of diag] (dens) {Okupasi $f_i$, kerapatan baru\\ $n^\mathrm{out}=\sum_i f_i|\psi_i|^2$};
+\node[dec, below=of dens] (conv) {$\|n^\mathrm{out}-n^\mathrm{in}\|$\\ $<$ \texttt{conv\_thr}?};
+\node[term, below=of conv] (end) {Energi, gaya, tegangan, orbital};
+\node[proc, right=14mm of dens, minimum width=3.4cm] (mix) {Pencampuran\\ $n^\mathrm{in}\leftarrow\mathcal M[n^\mathrm{in},n^\mathrm{out}]$\\ (Broyden, $\beta$)};
+\draw[arr] (start) -- (pot);
+\draw[arr] (pot) -- (diag);
+\draw[arr] (diag) -- (dens);
+\draw[arr] (dens) -- (conv);
+\draw[arr] (conv) -- node[right, font=\small] {ya} (end);
+\draw[arr] (conv.east) -| node[pos=0.25, below, font=\small] {tidak} (mix.south);
+\draw[arr] (mix.north) |- (pot.east);
+\end{tikzpicture}
+\caption{Siklus \eng{self-consistent field} (SCF) Kohn--Sham. Di Quantum ESPRESSO kriteria
+konvergensi adalah perkiraan galat energi \texttt{estimated scf accuracy} yang dibandingkan dengan
+\texttt{conv\_thr}. Pencampuran memakai metode Broyden termodifikasi dengan faktor
+\texttt{mixing\_beta}.}
+\label{fig:scf}
+\end{figure}
+
+\paragraph{Mengapa perlu mixing?} Bila kita langsung memakai $n^\mathrm{out}$ sebagai masukan
+berikutnya, iterasi sering berosilasi atau divergen, terutama untuk logam dan sel panjang
+(\eng{charge sloshing}). Pencampuran linear sederhana
+\begin{equation}
+n^\mathrm{in}_{(j+1)} = (1-\beta)\,n^\mathrm{in}_{(j)} + \beta\,n^\mathrm{out}_{(j)},\qquad 0<\beta\le 1,
+\end{equation}
+sudah meredam osilasi. Quantum ESPRESSO memakai skema Broyden termodifikasi~\cite{Johnson1988} yang
+memanfaatkan riwayat beberapa iterasi sebelumnya. Parameter \kw{mixing_beta} (nilai bawaan: 0.7) dan
+\kw{mixing_mode} adalah ``tombol pertolongan pertama'' yang ``diputar'' Quantum ESPRESSO bila SCF tidak konvergen (\cref{ch:masalah}).
+
+\section{Gaya dan teorema Hellmann--Feynman}
+
+Setelah SCF konvergen, gaya pada inti dapat dihitung tanpa turunan numerik. Teorema Hellmann--Feynman
+menyatakan bahwa untuk keadaan variasional,
+\begin{equation}
+\mathbf F_I = -\frac{\partial E}{\partial\vR_I}
+ = -\int n(\vr)\frac{\partial\vext(\vr)}{\partial\vR_I}\dd\vr - \frac{\partial E_{nn}}{\partial \vR_I}.
+\end{equation}
+Dengan basis gelombang bidang (yang tidak bergantung pada posisi atom), tidak ada koreksi Pulay pada
+gaya, sehingga gaya sangat murah dihitung. Dengan pseudopotensial \eng{ultrasoft} dan PAW ada suku
+tambahan, tetapi semuanya ditangani otomatis oleh \code{pw.x}. Analog untuk tegangan (\eng{stress})
+memungkinkan optimasi parameter kisi (\cref{ch:relaksasi}).
+
+\begin{latihan}
+\item Lengkapi langkah bukti Teorema Hohenberg--Kohn I. Di mana tepatnya asumsi bahwa keadaan dasar
+  tidak terdegenerasi digunakan?
+\item Turunkan persamaan Kohn--Sham~\eqref{eq:KS} dari minimisasi $E_v[n]$ dengan pengali Lagrange.
+\item Turunkan \cref{eq:Etot-KS} dengan menjumlahkan nilai eigen dan mengoreksi suku yang terhitung
+  ganda.
+\item Jelaskan secara kualitatif mengapa pencampuran linear dengan $\beta=1$ dapat menimbulkan
+  osilasi pada logam dengan sel panjang (\eng{charge sloshing}).
+\item Buka file \code{qe/si/bs\_scf.out}. Identifikasi suku-suku energi total dan hitung berapa
+  iterasi SCF yang diperlukan. Bagaimana \texttt{estimated scf accuracy} berubah dari iterasi ke iterasi?
+\end{latihan}

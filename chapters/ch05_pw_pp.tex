@@ -1,0 +1,203 @@
+\chapter{Gelombang Bidang dan Pseudopotensial}\label{ch:pw-pp}
+
+\begin{intisari}[Tujuan bab]
+Memahami basis gelombang bidang dan parameter \eng{cutoff} energi, alasan perlunya pseudopotensial,
+perbedaan pseudopotensial \eng{norm-conserving}, \eng{ultrasoft}, dan PAW, serta cara memilih
+pseudopotensial dan cutoff dari pustaka SSSP.
+\end{intisari}
+
+\section{Basis gelombang bidang}
+
+Fungsi $u_{n\vk}$ pada \cref{eq:bloch} periodik, sehingga dapat diuraikan atas vektor kisi resiprok:
+\begin{equation}\label{eq:pw}
+\psi_{n\vk}(\vr) = \frac{1}{\sqrt\Omega}\sum_{\vG} c_{n\vk}(\vG)\,\ee^{\ii(\vk+\vG)\cdot\vr}.
+\end{equation}
+Deret ini dipotong dengan menyertakan hanya gelombang bidang yang energi kinetiknya di bawah suatu
+\eng{cutoff}:
+\begin{equation}\label{eq:ecut}
+\tfrac12|\vk+\vG|^2 \le \Ecut \qquad(\text{satuan Hartree; di QE: } |\vk+\vG|^2\le E_\mathrm{cut}\ \text{dalam Ry}).
+\end{equation}
+Secara geometris, vektor $\vG$ yang disertakan adalah titik kisi resiprok di dalam bola berjari-jari
+$G_\mathrm{max}=\sqrt{2\Ecut}$ (\cref{fig:gsphere}). Jumlah gelombang bidang kira-kira
+\begin{equation}
+N_\mathrm{PW} \approx \frac{\Omega}{6\pi^2}\,(2\Ecut)^{3/2},
+\end{equation}
+sehingga sebanding dengan volume sel dan $\Ecut^{3/2}$. Untuk material 2D, vakum yang tebal ikut
+menambah $\Omega$ dan biaya, meski isinya ``kosong'' (\cref{ch:slab}).
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[scale=0.42]
+\def\Gm{4.6}
+\foreach \i in {-7,...,7} \foreach \j in {-7,...,7} {
+  \pgfmathsetmacro{\x}{\i + 0.5*\j}
+  \pgfmathsetmacro{\y}{0.8660*\j}
+  \pgfmathsetmacro{\r}{sqrt(\x*\x+\y*\y)}
+  \ifdim \r pt < 6.4pt
+    \ifdim \r pt < \Gm pt
+      \fill[oiblue] (\x,\y) circle (3.2pt);
+    \else
+      \fill[black!25] (\x,\y) circle (2.4pt);
+    \fi
+  \fi
+}
+\draw[oired, very thick] (0,0) circle (\Gm);
+\draw[->, thick] (0,0) -- (40:\Gm) node[midway, above left, font=\small] {$G_\mathrm{max}$};
+\node[font=\small, align=left, anchor=west] at (7.3,1.5) {\textcolor{oiblue}{$\bullet$}\ $\tfrac12|\mathbf k+\mathbf G|^2\le E_\mathrm{cut}$: masuk basis};
+\node[font=\small, align=left, anchor=west] at (7.3,0) {\textcolor{black!35}{$\bullet$}\ di luar bola: diabaikan};
+\node[font=\small, align=left, anchor=west] at (7.3,-1.5) {Menaikkan $E_\mathrm{cut}$ $\Rightarrow$ bola membesar};
+\end{tikzpicture}
+\caption{Ilustrasi dua dimensi pemilihan basis gelombang bidang untuk $\mathbf k=0$. Titik-titik adalah
+kisi resiprok. Hanya vektor $\mathbf G$ di dalam bola \eng{cutoff} yang dipakai.}
+\label{fig:gsphere}
+\end{figure}
+
+Keunggulan basis gelombang bidang antara lain:
+\begin{enumerate}
+  \item \textbf{Satu parameter konvergensi}: kualitas basis dikendalikan sepenuhnya oleh $\Ecut$ dan
+        dapat ditingkatkan secara sistematik (\cref{ch:konvergensi}).
+  \item \textbf{Tidak bergantung pada posisi atom}: tidak ada galat superposisi basis (BSSE) dan tidak ada
+        gaya Pulay. Ini sangat menguntungkan untuk energi adsorpsi.
+  \item \textbf{Efisien dengan FFT}: energi kinetik diagonal di ruang resiprok, potensial lokal diagonal
+        di ruang riil. Transformasi Fourier cepat (FFT) menghubungkan keduanya dengan biaya
+        $\mathcal O(N\log N)$.
+\end{enumerate}
+Kelemahannya: gelombang bidang tidak cocok untuk fungsi yang berosilasi cepat di dekat inti. Di
+sinilah pseudopotensial berperan.
+
+\section{Mengapa pseudopotensial?}
+
+Orbital elektron inti (\eng{core}), misalnya 1s, 2s, dan 2p pada S, sangat terlokalisasi. Orbital
+valensi harus ortogonal terhadap orbital inti tersebut, sehingga memiliki simpul (\eng{node}) yang rapat
+di dekat inti. Panel (a) \cref{fig:pseudo} memperlihatkan hal ini untuk orbital 3s atom S: fungsi
+gelombang \eng{all-electron} memiliki dua simpul di bawah \SI{1}{\bohr}. Menggambarkan struktur
+sehalus itu memerlukan gelombang bidang yang sangat banyak.
+
+Padahal ikatan kimia praktis hanya ditentukan oleh elektron valensi di daerah luar. Pendekatan
+pseudopotensial melakukan dua hal:
+\begin{enumerate}
+  \item elektron inti dibekukan (\eng{frozen core}) dan tidak dihitung secara eksplisit;
+  \item potensial Coulomb $-Z/r$ yang sangat dalam diganti dengan potensial yang lebih dangkal
+        sehingga orbital valensi menjadi halus tanpa simpul di dalam jari-jari cutoff $r_c$, tetapi
+        identik dengan orbital all-electron di luar $r_c$.
+\end{enumerate}
+
+\begin{figure}[t]
+\centering
+\includegraphics{pseudo_wfc}
+\caption{Data dari file PAW pslibrary \texttt{S.pbe-n-kjpaw\_psl.1.0.0.UPF}. (a) Fungsi gelombang radial
+all-electron (garis penuh) dan pseudo (garis putus-putus) untuk orbital 3s dan 3p atom S. Di luar
+jari-jari cutoff $r_c$ (garis titik-titik) kedua fungsi berimpit. (b) Potensial lokal all-electron
+(mengikuti $-2Z/r$ di dekat inti) dan potensial lokal pseudo yang berhingga di $r=0$. Jauh dari inti
+keduanya mendekati $-2Z_\mathrm{val}/r$ dengan $Z_\mathrm{val}=6$.}
+\label{fig:pseudo}
+\end{figure}
+
+Pseudopotensial umumnya \emph{non-lokal}: setiap kanal momentum sudut $l$ merasakan potensial yang
+berbeda. Bentuk separabel Kleinman--Bylander~\cite{Kleinman1982} yang dipakai di semua kode modern adalah
+\begin{equation}
+\hat V_\mathrm{PS} = V_\mathrm{loc}(r) + \sum_{ij}|\beta_i\rangle D_{ij}\langle\beta_j|,
+\end{equation}
+dengan $\beta_i$ fungsi proyektor yang terlokalisasi di dalam $r_c$.
+
+\section{Tiga keluarga pseudopotensial}
+
+\paragraph{Norm-conserving (NC).} Pseudo-orbital memiliki norma yang sama dengan orbital all-electron di
+dalam $r_c$~\cite{Hamann1979}. Syarat ini menjamin sifat hamburan yang benar, tetapi membatasi seberapa
+halus pseudo-orbital dapat dibuat, terutama untuk unsur baris pertama (C, N, O) dan logam transisi
+$3d$. Generasi modern adalah ONCV~\cite{Hamann2013}, misalnya tabel SG15~\cite{Schlipf2015} dan
+PseudoDojo. Contoh: \texttt{Mo\_ONCV\_PBE-1.0.oncvpsp.upf}.
+
+\paragraph{Ultrasoft (US).} Vanderbilt~\cite{Vanderbilt1990} melepas syarat kekekalan norma. Pseudo-orbital
+bisa sangat halus, dan defisit muatan dikompensasi oleh \emph{fungsi augmentasi} $Q_{ij}(\vr)$:
+\begin{equation}
+n(\vr) = \sum_i f_i\Big[|\psi_i(\vr)|^2 + \sum_{jk}Q_{jk}(\vr)\langle\psi_i|\beta_j\rangle\langle\beta_k|\psi_i\rangle\Big].
+\end{equation}
+Akibatnya persamaan Kohn--Sham menjadi masalah eigen umum $\hat H\psi = \varepsilon\hat S\psi$. Fungsi
+augmentasi lebih tajam daripada orbital, sehingga \emph{kerapatan} memerlukan cutoff yang lebih tinggi
+daripada orbital. Contoh: GBRV~\cite{Garrity2014} (\texttt{s\_pbe\_v1.4.uspp.F.UPF}).
+
+\paragraph{Projector augmented wave (PAW).} Blöchl~\cite{Blochl1994} merumuskan transformasi linear yang
+memetakan pseudo-orbital halus ke orbital all-electron yang lengkap. PAW secara formal adalah metode
+all-electron dengan inti beku, sehingga dapat merekonstruksi kerapatan all-electron. Dari segi biaya
+dan cara pakai, PAW mirip ultrasoft. Contoh: pslibrary~\cite{DalCorso2014}
+(\texttt{C.pbe-n-kjpaw\_psl.1.0.0.UPF}).
+
+\section{Dua cutoff: \texttt{ecutwfc} dan \texttt{ecutrho}}\label{sec:dual}
+
+Kerapatan $n=\sum|\psi|^2$ memuat komponen Fourier hingga $2G_\mathrm{max}$, sehingga cutoff kerapatan
+minimal empat kali cutoff fungsi gelombang. Di QE:
+\begin{itemize}
+  \item \kw{ecutwfc}: cutoff orbital (Ry);
+  \item \kw{ecutrho}: cutoff kerapatan dan potensial (Ry), bawaan $4\times$\kw{ecutwfc}.
+\end{itemize}
+Rasio $\kw{ecutrho}/\kw{ecutwfc}$ disebut \emph{dual}. Untuk NC, dual 4 sudah cukup. Untuk US dan PAW,
+dianjurkan dual 8--12 karena fungsi augmentasi yang tajam.
+
+\section{Koreksi inti non-linear}
+Karena $\Exc$ tidak linear terhadap kerapatan, membuang kerapatan inti sepenuhnya menimbulkan galat bila
+kerapatan inti dan valensi tumpang tindih (misalnya logam transisi atau alkali). Koreksi inti
+non-linear (\eng{nonlinear core correction}, NLCC)~\cite{Louie1982} menyertakan kerapatan inti yang
+dihaluskan dalam evaluasi $\Exc$. Penanda \texttt{-n-} pada nama file pslibrary berarti
+pseudopotensial memakai NLCC. Penanda \texttt{-spn-} berarti elektron semicore $s$ dan $p$ ikut diperlakukan
+sebagai valensi.
+
+\section{Pustaka SSSP dan pseudopotensial yang dipakai}
+
+Memilih pseudopotensial adalah keputusan yang sering diabaikan pemula, padahal kualitasnya menentukan
+akurasi hasil. Standard Solid-State Pseudopotentials (SSSP)~\cite{Prandini2018} adalah pustaka
+terkurasi yang menguji ratusan pseudopotensial dari berbagai sumber (pslibrary, GBRV, SG15, dll.)
+terhadap perhitungan all-electron (uji $\Delta$~\cite{Lejaeghere2016}), konvergensi fonon,
+tegangan, dan struktur pita, lalu memilih yang terbaik untuk tiap unsur. Ada dua versi:
+\emph{efficiency} (cutoff rendah) dan \emph{precision} (akurasi tertinggi). Catatan ini memakai
+SSSP efficiency versi 1.3.0 (\cref{tab:sssp}).
+
+\begin{table}[t]
+\centering
+\caption{Pseudopotensial SSSP efficiency 1.3.0 dan cutoff yang dianjurkan (Ry). Checksum MD5 setiap
+file sudah dicocokkan dengan tabel resmi SSSP.}
+\label{tab:sssp}
+\small
+\begin{tabular}{@{}llllrr@{}}
+\toprule
+Unsur & File & Jenis & Sumber & \kw{ecutwfc} & \kw{ecutrho} \\
+\midrule
+H  & \texttt{H.pbe-rrkjus\_psl.1.0.0.UPF}     & US  & pslibrary 1.0.0 & 60 & 480 \\
+C  & \texttt{C.pbe-n-kjpaw\_psl.1.0.0.UPF}    & PAW & pslibrary 1.0.0 & 45 & 360 \\
+N  & \texttt{N.pbe-n-radius\_5.UPF}           & US  & THEOS           & 60 & 480 \\
+O  & \texttt{O.pbe-n-kjpaw\_psl.0.1.UPF}      & PAW & pslibrary 0.1   & 50 & 400 \\
+Si & \texttt{Si.pbe-n-rrkjus\_psl.1.0.0.UPF}  & US  & pslibrary 1.0.0 & 30 & 240 \\
+S  & \texttt{s\_pbe\_v1.4.uspp.F.UPF}         & US  & GBRV 1.4        & 35 & 280 \\
+Mo & \texttt{Mo\_ONCV\_PBE-1.0.oncvpsp.upf}   & NC  & SG15            & 35 & 140 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{catatan}[Cutoff untuk sistem campuran]
+Untuk sistem dengan beberapa unsur, gunakan nilai \emph{maksimum} dari cutoff yang dianjurkan.
+Contoh: \MoS{} memerlukan \kw{ecutwfc}~=~35 dan \kw{ecutrho}~=~280~Ry (dari S), sedangkan
+\MoS{} dengan adsorbat H atau \ce{NO2} memerlukan 60/480~Ry. Pada \cref{ch:konsep-ads} kita akan
+menguji apakah energi adsorpsi tetap akurat dengan cutoff yang lebih rendah.
+\end{catatan}
+
+\paragraph{Spin--orbit.} Pseudopotensial SSSP bersifat \eng{scalar-relativistic}. Untuk perhitungan
+spin--orbit coupling (\cref{ch:mos2}) diperlukan pseudopotensial \eng{fully relativistic}
+(penanda \texttt{rel-} pada pslibrary). Karena itu Mo dan S untuk bagian tersebut dibangkitkan dari
+input pslibrary 1.0.0 dengan program \code{ld1.x} (lihat \cref{app:reproduksi}).
+
+\section{Energi Ewald}
+Interaksi ion--ion $E_{nn}$ dalam kristal adalah jumlah bersyarat yang konvergen sangat lambat. Metode
+Ewald memecahnya menjadi bagian jarak pendek (ruang riil) dan jarak jauh (ruang resiprok), yang
+masing-masing konvergen cepat. Hasilnya dicetak \code{pw.x} sebagai \texttt{ewald contribution}.
+
+\begin{latihan}
+\item Hitung jumlah gelombang bidang untuk Si pada $\Ecut=\SI{30}{\Ry}$ dengan
+  $\Omega = a^3/4$, $a=\SI{10.34}{\bohr}$. Bandingkan dengan nilai yang tercetak di
+  \code{qe/si/bs\_scf.out} (\texttt{number of plane waves} atau \texttt{Kohn-Sham Wavefunctions}).
+\item Mengapa kerapatan membutuhkan komponen Fourier hingga $2G_\mathrm{max}$?
+\item Buka header file \texttt{C.pbe-n-kjpaw\_psl.1.0.0.UPF}. Berapa jari-jari cutoff untuk orbital 2s
+  dan 2p? Berapa cutoff minimum yang disarankan pembuatnya, dan bagaimana bila dibandingkan dengan
+  nilai SSSP?
+\item Jelaskan mengapa unsur baris pertama (C, N, O) membutuhkan cutoff lebih tinggi daripada Si,
+  padahal Si lebih berat.
+\end{latihan}

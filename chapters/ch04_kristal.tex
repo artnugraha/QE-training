@@ -1,0 +1,189 @@
+\chapter{Zat Padat Periodik}\label{ch:kristal}
+
+\begin{intisari}[Tujuan bab]
+Memahami kisi Bravais dan kisi resiprok, teorema Bloch dan zona Brillouin, pengambilan sampel
+titik-$\vk$ Monkhorst--Pack, serta teknik \eng{smearing} untuk logam. Kisi heksagonal dibahas
+secara khusus karena menjadi dasar graphene dan \MoS{}.
+\end{intisari}
+
+\section{Kisi Bravais dan kisi resiprok}
+
+Kristal ideal adalah susunan periodik sebuah \emph{basis} atom pada titik-titik kisi
+$\vR = n_1\mathbf a_1 + n_2\mathbf a_2 + n_3\mathbf a_3$ ($n_i$ bilangan bulat). Vektor
+$\mathbf a_i$ membentang sel satuan dengan volume $\Omega = \mathbf a_1\cdot(\mathbf a_2\times\mathbf a_3)$.
+Kisi resiprok dibangun dari
+\begin{equation}
+\mathbf b_1 = 2\pi\frac{\mathbf a_2\times\mathbf a_3}{\Omega},\quad
+\mathbf b_2 = 2\pi\frac{\mathbf a_3\times\mathbf a_1}{\Omega},\quad
+\mathbf b_3 = 2\pi\frac{\mathbf a_1\times\mathbf a_2}{\Omega},
+\qquad \mathbf a_i\cdot\mathbf b_j = 2\pi\delta_{ij},
+\end{equation}
+dan titik-titiknya $\vG = m_1\mathbf b_1+m_2\mathbf b_2+m_3\mathbf b_3$. Setiap fungsi periodik kisi,
+misalnya potensial $V(\vr+\vR)=V(\vr)$, dapat diuraikan dalam deret Fourier atas vektor $\vG$:
+$V(\vr)=\sum_\vG V(\vG)\ee^{\ii\vG\cdot\vr}$. Fakta sederhana ini adalah alasan mengapa gelombang bidang
+menjadi basis alami untuk kristal (\cref{ch:pw-pp}).
+
+\paragraph{Kisi heksagonal.} Untuk material 2D seperti graphene dan \MoS{} kita memakai
+\begin{equation}\label{eq:hex}
+\mathbf a_1 = a\,(1,0,0),\quad \mathbf a_2 = a\,\big(-\tfrac12,\tfrac{\sqrt3}{2},0\big),\quad
+\mathbf a_3 = (0,0,c),
+\end{equation}
+yang di Quantum ESPRESSO bersesuaian dengan \kw{ibrav = 4} dengan \kw{celldm(1)} $=a$ (dalam
+bohr) dan \kw{celldm(3)} $=c/a$. Vektor resiproknya memiliki panjang $|\mathbf b_{1,2}|=4\pi/(\sqrt3 a)$
+dan membentuk sudut \ang{60}, sehingga kisi resiprok juga heksagonal, tetapi diputar \ang{30}
+(\cref{fig:hexbz}).
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[scale=1.0, >={Latex[length=2mm]}]
+% ---- ruang riil
+\begin{scope}
+\def\a{1.0}
+\foreach \i in {-2,...,2} \foreach \j in {-2,...,2} {
+  \pgfmathsetmacro{\x}{\i*\a - 0.5*\j*\a}
+  \pgfmathsetmacro{\y}{0.8660*\j*\a}
+  \pgfmathsetmacro{\r}{sqrt(\x*\x+\y*\y)}
+  \ifdim \r pt < 2.1pt \fill[black!55] (\x,\y) circle (1.4pt); \fi
+}
+\draw[->, thick, oired] (0,0) -- (1,0) node[below right, font=\small] {$\mathbf a_1$};
+\draw[->, thick, oired] (0,0) -- (-0.5,0.866) node[above left, font=\small] {$\mathbf a_2$};
+\fill[oired!12, opacity=0.8] (0,0) -- (1,0) -- (0.5,0.866) -- (-0.5,0.866) -- cycle;
+\node[font=\small] at (0,-2.2) {(a) kisi ruang riil};
+\end{scope}
+% ---- ruang resiprok
+\begin{scope}[shift={(6.2,0)}]
+\def\R{1.55}
+\draw[thick, oiblue, fill=oiblue!7] (0:\R) -- (60:\R) -- (120:\R) -- (180:\R) -- (240:\R) -- (300:\R) -- cycle;
+\draw[->, thick, oiblue!80!black] (0,0) -- (30:2.3) node[right, font=\small] {$\mathbf b_1$};
+\draw[->, thick, oiblue!80!black] (0,0) -- (90:2.3) node[above, font=\small] {$\mathbf b_2$};
+% irreducible wedge
+\fill[oiorange!35] (0,0) -- (30:1.3424) -- (60:\R) -- cycle;
+\draw[thick, oired] (0,0) -- (30:1.3424) -- (60:\R) -- cycle;
+\fill (0,0) circle (1.6pt) node[below left, font=\small] {$\Gamma$};
+\fill (30:1.3424) circle (1.6pt) node[below right, font=\small] {M};
+\fill (60:\R) circle (1.6pt) node[above right, font=\small] {K};
+\fill (0:\R) circle (1.2pt) node[right, font=\small] {K$'$};
+\node[font=\small] at (0,-2.2) {(b) zona Brillouin pertama};
+\end{scope}
+\end{tikzpicture}
+\caption{(a) Kisi heksagonal 2D dengan vektor primitif $\mathbf a_1$, $\mathbf a_2$ (\cref{eq:hex}) dan
+sel satuan yang diarsir. (b) Zona Brillouin pertama berbentuk heksagon. Segitiga Γ--M--K yang diarsir
+adalah bagian tak tereduksi (\eng{irreducible wedge}) untuk simetri $D_{6h}$. Jalur
+Γ$\to$M$\to$K$\to$Γ dipakai untuk semua struktur pita material 2D di catatan ini. Dalam koordinat
+kristal: M $=(\tfrac12,0)$ dan K $=(\tfrac13,\tfrac13)$.}
+\label{fig:hexbz}
+\end{figure}
+
+\section{Teorema Bloch dan zona Brillouin}
+
+Karena Hamiltonian Kohn--Sham kristal invarian terhadap translasi kisi, solusi persamaan Kohn--Sham
+dapat dipilih berbentuk gelombang Bloch:
+\begin{equation}\label{eq:bloch}
+\psi_{n\vk}(\vr) = \ee^{\ii\vk\cdot\vr}\,u_{n\vk}(\vr),\qquad u_{n\vk}(\vr+\vR)=u_{n\vk}(\vr),
+\end{equation}
+dengan $n$ indeks pita dan $\vk$ vektor gelombang kristal. Vektor $\vk$ dan $\vk+\vG$ menggambarkan
+keadaan yang sama, sehingga cukup meninjau $\vk$ di dalam \emph{zona Brillouin pertama} (BZ), yaitu
+sel Wigner--Seitz kisi resiprok. Fungsi $\varepsilon_n(\vk)$ disebut \emph{struktur pita}.
+
+Konsekuensi praktis yang sangat penting: masalah kristal tak hingga berubah menjadi masalah
+\emph{satu sel satuan} untuk setiap $\vk$, dengan jumlah pita berhingga. Besaran fisis seperti
+kerapatan dan energi menjadi rata-rata atas BZ:
+\begin{equation}\label{eq:bz-avg}
+n(\vr) = \sum_n\frac{\Omega}{(2\pi)^3}\int_\mathrm{BZ} f_{n\vk}\,|\psi_{n\vk}(\vr)|^2\dd\vk
+\;\approx\; \sum_n\sum_{\vk} w_\vk\, f_{n\vk}\,|\psi_{n\vk}(\vr)|^2 .
+\end{equation}
+Integral BZ didekati dengan penjumlahan pada sejumlah titik-$\vk$ berbobot $w_\vk$.
+
+\section{Pengambilan sampel titik-\texorpdfstring{$\vk$}{k}}
+
+\subsection{Grid Monkhorst--Pack}
+Metode Monkhorst--Pack (MP)~\cite{Monkhorst1976} memakai grid seragam
+\begin{equation}
+\vk_{n_1n_2n_3} = \sum_{i=1}^{3}\frac{n_i + s_i/2}{N_i}\,\mathbf b_i,\qquad n_i = 0,\ldots,N_i-1,
+\end{equation}
+dengan $s_i\in\{0,1\}$ menentukan apakah grid digeser setengah langkah. Di QE:
+\begin{lstlisting}[language=qe]
+K_POINTS automatic
+  N1 N2 N3  s1 s2 s3
+\end{lstlisting}
+Simetri kristal dipakai untuk mereduksi grid menjadi titik-titik tak tereduksi beserta bobotnya. Program
+\code{pw.x} mencetak daftar ini pada bagian awal output (\texttt{number of k points=}).
+
+\begin{catatan}[Aturan praktis grid titik-$\vk$]
+\begin{itemize}[leftmargin=*]
+  \item Kerapatan grid sebanding dengan ukuran BZ: bila sel riil diperbesar $m$ kali pada suatu arah,
+        $N_i$ dapat dikecilkan $m$ kali. Untuk arah vakum pada material 2D, cukup $N_3=1$.
+  \item Untuk kisi heksagonal, gunakan grid yang \emph{tidak digeser} dan berpusat di Γ. Grid
+        $N\times N\times1$ memuat titik K bila $N$ kelipatan 3, sesuatu yang penting bagi graphene.
+  \item Isolator konvergen jauh lebih cepat daripada logam. Selalu uji konvergensi
+        (\cref{ch:konvergensi}).
+\end{itemize}
+\end{catatan}
+
+\subsection{Logam dan masalah permukaan Fermi}
+Untuk isolator, setiap pita terisi penuh atau kosong di seluruh BZ, sehingga integran
+\cref{eq:bz-avg} mulus dan penjumlahan diskret konvergen secara eksponensial. Untuk logam, okupasi
+$f_{n\vk}$ melompat dari 1 ke 0 di permukaan Fermi. Integran yang tidak kontinu ini membuat
+konvergensi terhadap jumlah titik-$\vk$ sangat lambat dan tidak monoton.
+
+\section{Smearing}\label{sec:smearing}
+
+Solusinya adalah mengganti fungsi tangga okupasi dengan fungsi halus berlebar $\sigma$:
+\begin{equation}
+f_{n\vk} = \tilde f\!\left(\frac{\varepsilon_{n\vk}-\mu}{\sigma}\right),
+\end{equation}
+dengan potensial kimia $\mu$ ditentukan dari syarat jumlah elektron. Pilihan $\tilde f$ yang umum
+diperlihatkan pada \cref{fig:smearing}:
+\begin{itemize}
+  \item \textbf{Fermi--Dirac}: bermakna fisis sebagai suhu elektron $k_BT=\sigma$, tetapi ekornya panjang;
+  \item \textbf{Gaussian}: konvergen cepat, tetapi energi bergantung kuat pada $\sigma$;
+  \item \textbf{Methfessel--Paxton} (MP)~\cite{Methfessel1989}: polinomial Hermite membuat galat energi
+        bebas orde tinggi dalam $\sigma$. Okupasi bisa sedikit negatif atau lebih dari satu, sehingga
+        tidak cocok untuk semikonduktor;
+  \item \textbf{Marzari--Vanderbilt} (\eng{cold smearing})~\cite{Marzari1999}: okupasi selalu positif
+        dan energi hampir tidak bergantung pada $\sigma$. Metode ini merupakan pilihan yang aman untuk logam dan semimetal.
+\end{itemize}
+
+\begin{figure}[t]
+\centering
+\includegraphics{smearing_functions}
+\caption{(a) Fungsi okupasi untuk empat skema \eng{smearing} dengan lebar $\sigma$ yang sama, dihitung
+dengan rumus yang sama seperti di Quantum ESPRESSO. (b) Turunannya, yaitu fungsi delta yang dihaluskan
+yang dipakai untuk menghitung rapat keadaan. Perhatikan bahwa Methfessel--Paxton dan
+Marzari--Vanderbilt dapat bernilai negatif.}
+\label{fig:smearing}
+\end{figure}
+
+Dengan smearing, besaran yang diminimumkan adalah energi bebas $F = E - \sigma S$, dengan $S$
+``entropi'' semu yang bergantung pada skema. \code{pw.x} mencetak $-\sigma S$ sebagai
+\texttt{smearing contrib. (-TS)}. Nilai ini harus kecil (beberapa meV/atom) agar energi yang
+dilaporkan bermakna. Di QE:
+\begin{lstlisting}[language=qe]
+occupations = 'smearing'
+smearing    = 'mv'        ! 'gaussian', 'mp', 'mv' (cold), 'fd'
+degauss     = 0.01        ! lebar sigma dalam Ry
+\end{lstlisting}
+
+\paragraph{Metode tetrahedron.} Untuk menghitung rapat keadaan (DOS) yang halus pada perhitungan
+non-self-consistent, cara yang lebih akurat adalah metode tetrahedron: BZ dibagi menjadi
+tetrahedra dan energi diinterpolasi linear di dalamnya~\cite{Blochl1994tet}. QE menyediakan
+\kw{occupations = 'tetrahedra_opt'}~\cite{Kawamura2014}, yang kita pakai untuk semua DOS di catatan ini.
+
+\section{Simetri}
+
+Grup ruang kristal mereduksi jumlah titik-$\vk$ yang perlu dihitung dan memberi label pada keadaan
+(misalnya representasi tak tereduksi di titik Γ). QE mendeteksi simetri secara otomatis dari posisi
+atom dan mencetak jumlah operasi simetri yang ditemukan (\texttt{Sym. Ops.}). Bila adsorbat memecah
+simetri (\cref{part:ads}), jumlah titik-$\vk$ tak tereduksi akan bertambah dan perhitungan menjadi
+lebih mahal.
+
+\begin{latihan}
+\item Buktikan $\mathbf a_i\cdot\mathbf b_j=2\pi\delta_{ij}$ dan hitung $\mathbf b_1$, $\mathbf b_2$ untuk
+  kisi heksagonal \cref{eq:hex}.
+\item Tunjukkan bahwa jarak Γ--K pada BZ heksagonal adalah $4\pi/(3a)$ dan jarak Γ--M adalah $2\pi/(\sqrt3 a)$.
+\item Untuk grid MP $6\times6\times1$ yang tidak digeser pada kisi heksagonal, tuliskan koordinat
+  kristal titik-titiknya. Apakah K $=(\tfrac13,\tfrac13,0)$ termasuk? Bagaimana dengan grid
+  $8\times8\times1$?
+\item Dengan bantuan \cref{fig:smearing}, jelaskan mengapa \eng{smearing} Methfessel--Paxton tidak
+  dianjurkan untuk menghitung celah pita semikonduktor.
+\end{latihan}

@@ -1,0 +1,186 @@
+\chapter{Fungsional Pertukaran-Korelasi}\label{ch:xc}
+
+\begin{intisari}[Tujuan bab]
+Mengenal hierarki pendekatan $\Exc[n]$: LDA, GGA, meta-GGA, hibrida, DFT+$U$, dan koreksi van der
+Waals. Pembaca juga akan mempelajari kecenderungan galat setiap pendekatan dan belajar memilih fungsional yang sesuai untuk
+perhitungan material 2D dan adsorpsi.
+\end{intisari}
+
+Skema Kohn--Sham memindahkan seluruh ketidaktahuan kita ke dalam satu besaran, $\Exc[n]$. Berbagai
+pendekatan untuk besaran ini sering digambarkan sebagai ``tangga Yakub'' (\eng{Jacob's
+ladder})~\cite{Perdew2001}: setiap anak tangga menambahkan bahan baru ke dalam fungsional, dengan
+harapan akurasi naik dan biaya bertambah (\cref{fig:jacob}).
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=1cm, y=0.95cm]
+\draw[thick, black!70] (0,0) -- (0,5.6) (3.2,0) -- (3.2,5.6);
+\foreach \y/\nm/\ing/\ex in {
+  0.6/LDA/{$n$}/{PZ, PW92},
+  1.6/GGA/{$n,\ \nabla n$}/{PBE, PBEsol, revPBE},
+  2.6/meta-GGA/{$n,\ \nabla n,\ \tau$}/{TPSS, SCAN, r$^2$SCAN},
+  3.6/hibrida/{$+$ pertukaran eksak}/{PBE0, HSE06, B3LYP},
+  4.6/RPA dsj./{$+$ orbital tak terisi}/{RPA, B2PLYP}}{
+  \draw[very thick, oiblue] (0,\y) -- (3.2,\y);
+  \node[font=\small\bfseries, fill=white, inner sep=1pt] at (1.6,\y+0.28) {\nm};
+  \node[font=\footnotesize, anchor=west] at (3.45,\y+0.1) {\ing};
+  \node[font=\footnotesize, anchor=west, black!65] at (7.0,\y+0.1) {\ex};
+}
+\node[font=\small\bfseries, anchor=west] at (3.45,5.45) {Bahan};
+\node[font=\small\bfseries, anchor=west] at (7.0,5.45) {Contoh};
+\node[font=\small, align=center] at (1.6,-0.45) {Dunia Hartree};
+\node[font=\small, align=center] at (1.6,6.0) {Surga akurasi kimia};
+\draw[-{Latex[length=2.5mm]}, thick, oiorange] (-0.6,0.3) -- node[sloped, above, font=\footnotesize] {akurasi \& biaya naik} (-0.6,5.4);
+\end{tikzpicture}
+\caption{Tangga Yakub fungsional pertukaran-korelasi menurut Perdew dan Schmidt~\cite{Perdew2001}.
+Kolom tengah menunjukkan bahan yang dipakai pada tiap anak tangga ($\tau$ adalah kerapatan energi
+kinetik orbital). Seluruh perhitungan dalam catatan ini memakai PBE (GGA), ditambah koreksi
+dispersi DFT-D3 bila relevan.}
+\label{fig:jacob}
+\end{figure}
+
+\section{Local density approximation (LDA)}
+
+Pada LDA, setiap elemen volume dianggap sebagai gas elektron homogen dengan kerapatan setempat
+$n(\vr)$:
+\begin{equation}
+E_\mathrm{xc}^\mathrm{LDA}[n] = \int n(\vr)\,\epsilon_\mathrm{xc}^\mathrm{hom}\big(n(\vr)\big)\dd\vr ,
+\end{equation}
+dengan $\epsilon_\mathrm{xc}^\mathrm{hom}$ energi pertukaran-korelasi per elektron gas homogen.
+Bagian pertukarannya analitik, $\epsilon_x^\mathrm{hom}(n) = -\tfrac34(3/\pi)^{1/3}n^{1/3}$, sedangkan
+bagian korelasi diambil dari simulasi Monte Carlo kuantum Ceperley dan Alder~\cite{Ceperley1980} yang
+diparametrisasi, misalnya oleh Perdew dan Zunger~\cite{Perdew1981}.
+
+LDA bekerja jauh lebih baik dari yang diharapkan karena ia memenuhi aturan jumlah (\eng{sum rule})
+lubang pertukaran-korelasi. Kecenderungan galatnya sistematik:
+\begin{itemize}
+  \item ikatan terlalu kuat (\eng{overbinding}): parameter kisi terlalu kecil sekitar 1--2\%, energi
+        kohesif terlalu besar;
+  \item celah pita terlalu kecil (\cref{sec:eigen-ks});
+  \item tidak dapat menggambarkan interaksi dispersi (van der Waals) secara benar.
+\end{itemize}
+
+\section{Generalized gradient approximation (GGA) dan PBE}
+
+GGA menambahkan informasi gradien kerapatan. Untuk bagian pertukaran biasanya ditulis
+\begin{equation}
+E_x^\mathrm{GGA}[n] = \int n\,\epsilon_x^\mathrm{hom}(n)\,F_x(s)\dd\vr,
+\qquad s = \frac{|\nabla n|}{2(3\pi^2)^{1/3}n^{4/3}},
+\end{equation}
+dengan $F_x(s)$ faktor peningkatan (\eng{enhancement factor}) dan $s$ gradien tereduksi tanpa
+dimensi. Fungsional PBE (Perdew--Burke--Ernzerhof)~\cite{Perdew1996} memilih
+\begin{equation}
+F_x^\mathrm{PBE}(s) = 1 + \kappa - \frac{\kappa}{1+\mu s^2/\kappa},\qquad \kappa = 0.804,\ \mu = 0.21951,
+\end{equation}
+yang parameternya ditetapkan dari syarat-syarat eksak, bukan dari pencocokan data eksperimen.
+\Cref{fig:xc-enh} membandingkan PBE dengan dua variannya. revPBE~\cite{Zhang1998} menaikkan $\kappa$
+(lebih baik untuk energi adsorpsi molekul), sedangkan PBEsol~\cite{Perdew2008} menurunkan $\mu$ ke
+nilai gas elektron yang berubah lambat (lebih baik untuk parameter kisi zat padat).
+
+\begin{figure}[t]
+\centering
+\includegraphics{xc_enhancement}
+\caption{Faktor peningkatan pertukaran $F_x(s)$ untuk tiga GGA populer, dihitung dari rumus
+analitiknya. LDA bersesuaian dengan $F_x=1$. Untuk ikatan kimia, nilai $s$ yang relevan kira-kira
+$0<s<3$.}
+\label{fig:xc-enh}
+\end{figure}
+
+PBE adalah fungsional bawaan (\eng{default}) di hampir semua kode gelombang bidang, termasuk tabel
+\emph{standard solid-state pseudopotentials} (SSSP) yang akan kita pakai. Kecenderungannya: parameter kisi sedikit terlalu besar (sekitar 1\%), energi
+kohesif lebih baik daripada LDA, tetapi celah pita tetap terlalu kecil. Contoh konkret dari
+perhitungan kita: PBE memberi $a_0(\mathrm{Si}) = \SI{5.470}{\angstrom}$ (\cref{ch:relaksasi}),
+\SI{0.7}{\percent} di atas nilai eksperimen \SI{5.431}{\angstrom}.
+
+\begin{catatan}[Fungsional ditentukan oleh pseudopotensial]
+Di Quantum ESPRESSO, fungsional XC dibaca dari header file pseudopotensial. Semua pseudopotensial
+dalam satu perhitungan harus dibangkitkan dengan fungsional yang sama. Kata kunci \kw{input_dft}
+dapat memaksa fungsional lain, tetapi ini hanya boleh dilakukan bila Anda paham konsekuensinya
+(misalnya memakai pseudopotensial PBE untuk perhitungan HSE adalah praktik yang umum diterima).
+\end{catatan}
+
+\section{Meta-GGA dan fungsional hibrida}
+
+\paragraph{Meta-GGA} menambahkan kerapatan energi kinetik orbital
+$\tau(\vr)=\tfrac12\sum_i f_i|\nabla\psi_i|^2$, yang memungkinkan fungsional ``mengenali'' jenis ikatan
+setempat. SCAN~\cite{Sun2015} memenuhi semua 17 syarat eksak yang diketahui untuk meta-GGA. Varian
+r$^2$SCAN lebih stabil secara numerik.
+
+\paragraph{Fungsional hibrida} mencampur sebagian pertukaran eksak (Hartree--Fock) dengan pertukaran
+GGA. Contoh terpenting untuk zat padat adalah HSE06~\cite{Heyd2003}, yang memakai pertukaran eksak
+hanya pada jarak pendek:
+\begin{equation}
+E_\mathrm{xc}^\mathrm{HSE} = \tfrac14 E_x^\mathrm{HF,SR}(\omega) + \tfrac34 E_x^\mathrm{PBE,SR}(\omega)
++ E_x^\mathrm{PBE,LR}(\omega) + E_c^\mathrm{PBE},\qquad \omega = \SI{0.2}{\angstrom^{-1}}.
+\end{equation}
+HSE memperbaiki celah pita secara signifikan (untuk Si sekitar \SI{1.2}{\electronvolt}) tetapi
+biayanya puluhan hingga ratusan kali lipat PBE dengan gelombang bidang. Karena keterbatasan sumber
+daya, catatan ini tidak memuat perhitungan HSE. Dalam pembahasan ini, celah pita PBE diperlakukan sebagai
+\emph{batas bawah}.
+
+\section{DFT+\texorpdfstring{$U$}{U}}
+
+Untuk orbital $d$ atau $f$ yang sangat terlokalisasi (oksida logam transisi, misalnya NiO), galat
+\eng{self-interaction} GGA menyebabkan elektron terlalu ter-delokalisasi. DFT+$U$ menambahkan suku
+penalti tipe Hubbard pada okupasi orbital terlokalisasi~\cite{Dudarev1998}. Di Quantum ESPRESSO
+versi terbaru, ini diatur lewat kartu \kw{HUBBARD}. Mo dalam \MoS{} berada dalam keadaan oksidasi
+$+4$ dengan ikatan yang cukup kovalen, sehingga $U$ umumnya tidak diperlukan untuk \MoS{}.
+
+\section{Interaksi van der Waals}\label{sec:vdw}
+
+Gaya dispersi (London) berasal dari korelasi fluktuasi muatan yang \emph{non-lokal}: dua awan
+elektron yang berjauhan saling menginduksi dipol sesaat, menghasilkan tarikan $-C_6/R^6$. LDA dan GGA
+hanya melihat kerapatan setempat, sehingga tidak dapat menghasilkan ekor $R^{-6}$ ini. Akibatnya:
+\begin{itemize}
+  \item jarak antarlapis kristal berlapis (grafit, \MoS{} bulk) dengan PBE terlalu besar, bahkan
+        lapisan nyaris tidak terikat (lihat \cref{ch:mos2});
+  \item energi adsorpsi fisis molekul pada graphene dengan PBE terlalu kecil (\cref{ch:ads-graphene}).
+\end{itemize}
+
+Ada dua strategi utama. \textbf{Koreksi empiris} menambahkan energi berpasangan atom--atom pada energi
+DFT:
+\begin{equation}\label{eq:d3}
+E_\mathrm{disp} = -\sum_{A<B}\sum_{n=6,8} s_n\frac{C_n^{AB}}{R_{AB}^n}\,f_\mathrm{damp}(R_{AB}),
+\end{equation}
+dengan fungsi redaman $f_\mathrm{damp}$ yang mematikan koreksi pada jarak pendek (tempat GGA sudah
+menangani interaksi). Metode DFT-D3 Grimme~\cite{Grimme2010} menghitung koefisien $C_6^{AB}$ yang
+bergantung pada bilangan koordinasi. Varian dengan redaman Becke--Johnson (D3(BJ))~\cite{Grimme2011}
+adalah pilihan yang sangat umum. Di QE: \kw{vdw_corr = 'dft-d3'} dan \kw{dftd3_version = 4}
+(BJ). \textbf{Fungsional non-lokal} seperti vdW-DF~\cite{Dion2004} dan rVV10 memasukkan korelasi
+non-lokal langsung dalam $\Exc$. Pada catatan ini kita memakai PBE-D3(BJ) karena murah dan sudah
+teruji luas untuk material 2D dan adsorpsi.
+
+\begin{awas}
+Koreksi D3 menambah \emph{energi} dan \emph{gaya}, tetapi praktis tidak mengubah kerapatan elektron
+atau struktur pita pada geometri yang sama. Pengaruh vdW pada sifat elektronik muncul secara tidak
+langsung, melalui geometri (misalnya jarak antarlapis yang lebih pendek).
+\end{awas}
+
+\section{Memilih fungsional: panduan praktis}
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+Tujuan & Pilihan awal yang wajar \\
+\midrule
+Geometri dan energi zat padat umum & PBE (atau PBEsol untuk parameter kisi) \\
+Material berlapis, adsorpsi molekul & PBE + D3(BJ), atau vdW-DF2/rVV10 \\
+Celah pita yang kuantitatif & HSE06 atau GW (PBE hanya untuk tren) \\
+Oksida logam transisi terkorelasi & PBE+$U$ (dengan $U$ dari DFPT atau literatur) \\
+Struktur pita material berat (Mo, W, Bi, \ldots) & tambahkan spin--orbit coupling (\cref{ch:mos2}) \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{latihan}
+\item Turunkan $\epsilon_x^\mathrm{hom}(n) = -\tfrac34(3/\pi)^{1/3}n^{1/3}$ dari energi pertukaran gas
+  elektron bebas.
+\item Hitung nilai $F_x^\mathrm{PBE}$ pada $s\to\infty$. Mengapa nilai batas ini dipilih (petunjuk:
+  batas Lieb--Oxford)?
+\item Jelaskan mengapa gas elektron homogen menjadi sistem acuan yang wajar untuk zat padat tetapi
+  kurang tepat untuk molekul kecil.
+\item Dengan \cref{eq:d3}, perkirakan secara kualitatif bagaimana energi dispersi antara dua lapisan
+  \MoS{} berubah bila jarak antarlapis digandakan.
+\item Mengapa koreksi D3 tidak mengubah struktur pita monolayer \MoS{} yang geometrinya dibekukan?
+\end{latihan}

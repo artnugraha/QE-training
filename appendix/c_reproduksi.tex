@@ -1,0 +1,70 @@
+\chapter{Reproduksi Perhitungan}\label{app:reproduksi}
+
+Lampiran ini menjelaskan cara menghasilkan kembali angka dan grafik dari proyek perhitungan lengkap.
+Nama folder dan perintah di bawah mengacu pada struktur proyek tersebut. Dalam paket modul ini,
+contoh input tersedia di \texttt{inputs/} dan grafik ada di \texttt{figures/}. Untuk menjalankan
+seluruh alur di bawah, pembaca juga memerlukan skrip dan pseudopotensial yang dirujuk.
+
+\section{Perangkat lunak}
+\begin{itemize}
+  \item Quantum ESPRESSO 7.6 (\texttt{conda-forge}), MPI dengan 2 proses, \texttt{OMP\_NUM\_THREADS=1}.
+  \item Python 3 dengan NumPy, SciPy, Matplotlib, dan ASE 3.30 (pembuatan struktur dan pembacaan output).
+  \item LaTeX (pdfLaTeX, TikZ/PGFPlots) untuk dokumen dan diagram.
+\end{itemize}
+
+\section{Pseudopotensial}
+\begin{itemize}
+  \item \textbf{SSSP efficiency 1.3.0}~\cite{Prandini2018}: tujuh file pada \cref{tab:sssp}. Checksum MD5 setiap file
+        dicocokkan dengan tabel resmi SSSP sebelum dipakai.
+  \item \textbf{pslibrary 1.0.0}~\cite{DalCorso2014} untuk perhitungan SOC (\cref{sec:soc}): file
+        \texttt{Mo.pbe-spn-kjpaw\_psl.1.0.0.UPF}, \texttt{S.pbe-n-kjpaw\_psl.1.0.0.UPF} dan versi
+        \texttt{rel-} masing-masing, dibangkitkan dengan \code{ld1.x} dari berkas input resmi pslibrary
+        (\texttt{paw\_ps\_high.job}). Input \code{ld1.x} disertakan di \texttt{qe/pseudo/}. Contoh:
+\begin{shell}
+ld1.x < Mo.rel-pbe-spn-kjpaw_psl.1.0.0.in > Mo.rel-pbe-spn-kjpaw_psl.1.0.0.out
+\end{shell}
+\end{itemize}
+
+\section{Struktur folder}
+\begin{lstlisting}[style=bash, basicstyle=\ttfamily\footnotesize]
+dft-notes/
+  qe/pseudo/        file UPF dan input ld1.x
+  qe/si/            Bab 7-10   (konvergensi, EOS, pita, DOS)
+  qe/graphene/      Bab 8, 12, 13
+  qe/mos2/          Bab 12, 14 (monolayer, bulk, kurva ikat antarlapis)
+  qe/ads_inputs/    Bab 16-17  (contoh input adsorpsi, belum dijalankan)
+  scripts/          qe_tools.py, calc_*.py (perhitungan), fig_*.py (grafik),
+                    make_numbers.py (angka di teks)
+  data/             hasil dalam format JSON
+  latex/            sumber catatan ini; figures/ berisi semua grafik (PDF)
+\end{lstlisting}
+
+\section{Urutan menjalankan}
+\begin{shell}
+cd dft-notes/scripts
+export PYTHONPATH=$PWD
+python calc_si.py                           # Bab 7-10    (~3 menit pada 2 core)
+python calc_graphene.py                     # Bab 8,12,13 (~10 menit)
+python calc_mos2.py ml bands bulk          # Bab 12,14
+python calc_mos2_bind_ref.py                # Bab 14: kurva ikat antarlapis
+python fig_si.py; python fig_theory.py; python fig_graphene.py
+python fig_mos2.py ml align bind
+python make_numbers.py                      # menulis latex/numbers.tex
+# Bab 14 (tugas): python calc_mos2.py bilayer soc strain
+# Bab 15-17 (tugas, ~10 jam pada 2 core):
+#   python calc_ads_ecut.py; python calc_ads.py sub mol gr mos2 mos2v_H
+#   python calc_ads_analysis.py; python fig_ads.py
+cd ../latex && latexmk -pdf main.tex
+\end{shell}
+Skrip perhitungan tidak mengulang perhitungan yang file output-nya sudah ada dan selesai (mengandung
+\texttt{JOB DONE}). Untuk mengulang dengan parameter lain, hapus file \texttt{.out} yang bersangkutan.
+
+\section{Menyesuaikan untuk penelitian}
+Beberapa parameter dipilih lebih longgar karena keterbatasan sumber daya. Untuk hasil berkualitas
+publikasi, disarankan:
+\begin{itemize}
+  \item \eng{supercell} \MoS{} minimal $4\times4$ (vakansi) dan graphene $5\times5$ atau lebih besar;
+  \item cutoff SSSP penuh (\SI{60}{\Ry}/\SI{480}{\Ry} bila ada H atau N) atau pustaka SSSP precision;
+  \item relaksasi semua atom substrat dan beberapa konfigurasi awal per adsorbat;
+  \item grid-$\vk$ dan vakum yang diuji ulang untuk \eng{supercell} yang dipakai.
+\end{itemize}

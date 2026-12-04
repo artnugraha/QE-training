@@ -1,0 +1,30 @@
+&CONTROL
+  pseudo_dir = './pseudo'
+  calculation = 'scf'
+  prefix = 'gr_bs'
+  outdir = './tmp'
+  tprnfor = .true.
+  tstress = .true.
+/
+&SYSTEM
+  ibrav = 4
+  celldm(1) = 4.661517207
+  celldm(3) = 8.107772816
+  nat = 2
+  ntyp = 1
+  ecutwfc = 45
+  ecutrho = 360
+  occupations = 'smearing'
+  smearing = 'mv'
+  degauss = 0.01
+/
+&ELECTRONS
+  conv_thr = 1e-10
+/
+ATOMIC_SPECIES
+  C     12.011  C.pbe-n-kjpaw_psl.1.0.0.UPF
+ATOMIC_POSITIONS crystal
+  C  0.333333333  0.666666667  0.0
+  C  0.666666667  0.333333333  0.0
+K_POINTS automatic
+  24 24 1 0 0 0

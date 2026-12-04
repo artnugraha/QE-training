@@ -1,0 +1,122 @@
+\chapter{Optimasi Struktur}\label{ch:relaksasi}
+
+\begin{intisari}[Tujuan bab]
+Menentukan parameter kisi setimbang melalui persamaan keadaan dan melalui \code{vc-relax}, melakukan
+relaksasi posisi atom dengan \code{relax}, serta memahami kriteria konvergensi dan jebakan
+tegangan Pulay.
+\end{intisari}
+
+Hasil DFT hanya bermakna pada geometri yang konsisten dengan fungsional yang dipakai. Memakai
+parameter kisi eksperimen dalam perhitungan PBE berarti menghitung kristal yang sedikit tertekan
+atau teregang. Untuk sifat yang sensitif terhadap regangan (misalnya celah pita \MoS{}, lihat
+\cref{ch:mos2}) efeknya bisa signifikan. Karena itu langkah pertama hampir selalu optimasi struktur.
+
+\section{Persamaan keadaan}
+
+Cara paling transparan untuk menentukan parameter kisi kristal kubik adalah menghitung energi total
+pada beberapa volume lalu mencocokkannya dengan persamaan keadaan (EOS). EOS Birch--Murnaghan orde
+ketiga~\cite{Birch1947} adalah
+\begin{equation}\label{eq:bm}
+E(V) = E_0 + \frac{9V_0B_0}{16}\left\{\Big[\Big(\tfrac{V_0}{V}\Big)^{2/3}-1\Big]^3 B_0'
+ + \Big[\Big(\tfrac{V_0}{V}\Big)^{2/3}-1\Big]^2\Big[6-4\Big(\tfrac{V_0}{V}\Big)^{2/3}\Big]\right\},
+\end{equation}
+dengan empat parameter: energi minimum $E_0$, volume setimbang $V_0$, modulus ruah
+$B_0=-V\,\partial P/\partial V$, dan turunannya $B_0'$.
+
+\begin{figure}[t]
+\centering
+\includegraphics{si_eos}
+\caption{Energi total sel primitif Si terhadap volume (titik) dan hasil pencocokan EOS
+Birch--Murnaghan (garis). Parameter: PBE, \SI{30}{\Ry}, grid $8\times8\times8$.}
+\label{fig:si-eos}
+\end{figure}
+
+Hasil untuk Si ditunjukkan pada \cref{fig:si-eos}. Pencocokan memberi $a_0=\SI{5.470}{\angstrom}$ dan
+$B_0=\SI{89}{\giga\pascal}$. Nilai eksperimen kira-kira $a_0=\SI{5.431}{\angstrom}$ dan
+$B_0\approx\SI{98}{\giga\pascal}$. Kecenderungan PBE terlihat jelas: kisi sedikit terlalu besar
+(+0.7\%) dan kristal sedikit terlalu ``lunak''. Perhatikan juga bahwa kurva hampir parabolik di dekat
+minimum. Rentang volume \textpm{}5\% sudah memadai.
+
+\section{Relaksasi variabel-sel (\texttt{vc-relax})}
+
+Untuk kristal dengan banyak derajat kebebasan sel (heksagonal, ortorombik, dsb.), memindai EOS menjadi
+tidak praktis. \code{pw.x} dapat meminimumkan energi (tepatnya entalpi $H=E+PV$) terhadap posisi atom
+\emph{dan} vektor sel secara bersamaan memakai gaya dan tensor tegangan:
+\begin{qeinput}{si\_vc\_relax.in (bagian yang berbeda dari input SCF)}
+&CONTROL
+  calculation = 'vc-relax'
+/
+...
+&IONS
+/
+&CELL
+  press_conv_thr = 0.1      ! kbar
+/
+\end{qeinput}
+Untuk Si, \code{vc-relax} memberikan $a=\SI{5.469}{\angstrom}$, sesuai dengan hasil EOS hingga
+\SI{0.001}{\angstrom}.
+
+\paragraph{Material 2D.} Pada lapisan tunggal dengan vakum, tinggi sel $c$ bukanlah parameter fisis
+dan tidak boleh ikut direlaksasi (vakum akan ``runtuh''). Gunakan
+\begin{lstlisting}[language=qe]
+&CELL
+  cell_dofree = '2Dxy'      ! hanya a dan b yang berubah
+/
+\end{lstlisting}
+Inilah yang kita pakai untuk graphene dan monolayer \MoS{} (\cref{ch:graphene,ch:mos2}).
+
+\begin{awas}[Tegangan Pulay]
+Saat volume sel berubah, jumlah gelombang bidang di dalam bola cutoff tetap, sehingga kualitas basis
+secara efektif berubah. Akibatnya tegangan yang dihitung memuat galat sistematik (\eng{Pulay stress})
+bila $\Ecut$ belum konvergen untuk tegangan. Solusi praktis: gunakan $\Ecut$ yang lebih tinggi untuk
+\code{vc-relax} (misalnya 1.3$\times$ nilai biasa), atau ulangi \code{vc-relax} dari geometri akhir
+hingga perubahan sel dapat diabaikan. QE juga menyediakan \kw{qcutz} untuk memodifikasi energi
+kinetik dekat cutoff.
+\end{awas}
+
+\section{Relaksasi posisi atom (\texttt{relax})}
+
+Bila sel tetap (misalnya \eng{supercell} adsorpsi), cukup posisi atom yang dioptimasi:
+\begin{lstlisting}[language=qe]
+&CONTROL
+  calculation   = 'relax'
+  forc_conv_thr = 1.0d-3     ! Ry/bohr  (~0.026 eV/Å)
+  etot_conv_thr = 1.0d-5     ! Ry
+/
+&IONS
+  ion_dynamics = 'bfgs'
+/
+\end{lstlisting}
+Algoritma bawaan adalah BFGS (\eng{Broyden--Fletcher--Goldfarb--Shanno}), metode kuasi-Newton yang
+membangun perkiraan matriks Hessian dari riwayat gaya. Relaksasi dianggap konvergen bila
+\emph{kedua} kriteria terpenuhi: perubahan energi antarlangkah di bawah \kw{etot_conv_thr} dan
+semua komponen gaya di bawah \kw{forc_conv_thr}.
+
+\begin{catatan}[Satuan gaya]
+\kw{forc_conv_thr} dalam Ry/bohr. Konversinya: \SI{1}{\Ry/\bohr} $=\SI{25.71}{\electronvolt/\angstrom}$.
+Nilai bawaan $10^{-3}$~Ry/bohr setara \SI{0.026}{\electronvolt/\angstrom}, cukup untuk energi adsorpsi.
+Untuk fonon diperlukan $10^{-4}$ atau lebih kecil.
+\end{catatan}
+
+\paragraph{Membekukan atom.} Pada slab tebal, lapisan bawah sering dibekukan agar meniru bagian
+dalam (\eng{bulk}). Caranya: tambahkan tiga angka setelah koordinat atom,
+\begin{lstlisting}[language=qe]
+ATOMIC_POSITIONS angstrom
+  Mo   1.592   0.919   6.000   0 0 0    ! beku
+  H    1.592   0.919   9.100   0 0 1    ! hanya boleh bergerak pada z
+\end{lstlisting}
+Teknik ``\texttt{0 0 1}'' juga berguna untuk memetakan energi pada situs adsorpsi yang tidak stabil
+secara lateral (\cref{ch:ads-mos2}).
+
+\paragraph{Simetri.} \code{pw.x} mempertahankan simetri struktur awal selama relaksasi. Jika struktur
+awal terlalu simetris, relaksasi bisa terjebak di titik pelana. Bila ragu, beri sedikit gangguan acak
+pada posisi awal.
+
+\begin{latihan}
+\item Ulangi EOS Si dengan \SI{50}{\Ry}. Seberapa besar perubahan $a_0$ dan $B_0$?
+\item Mengapa EOS tidak dapat dipakai langsung untuk menentukan $a$ dan $c$ \MoS{} bulk secara
+  bersamaan? Usulkan prosedur alternatif.
+\item Dari \code{qe/graphene/vc\_relax.out}, catat nilai tekanan dan parameter kisi pada setiap langkah
+  BFGS. Berapa langkah yang dibutuhkan?
+\item Turunkan konversi \SI{1}{\Ry/\bohr} $=\SI{25.71}{\electronvolt/\angstrom}$.
+\end{latihan}

@@ -1,0 +1,255 @@
+\chapter{Molibdenum Disulfida (\texorpdfstring{MoS$_2$}{MoS2})}\label{ch:mos2}
+
+\begin{intisari}[Tujuan bab]
+Menghitung struktur dan sifat elektronik monolayer \MoS{}, menganalisis karakter orbital tepi pita,
+memahami peran koreksi vdW pada bulk, serta mengetahui langkah-langkah untuk mempelajari transisi celah
+pita (monolayer--bulk), spin--orbit coupling, dan pengaruh regangan biaksial.
+\end{intisari}
+
+\MoS{} adalah anggota paling terkenal keluarga \eng{transition-metal dichalcogenides} (TMD). Bentuk
+bulknya adalah semikonduktor dengan celah tak langsung, tetapi pada 2010 dua kelompok secara independen
+menunjukkan bahwa monolayer \MoS{} memiliki celah langsung dan berpendar kuat~\cite{Mak2010,Splendiani2010}.
+Sifat ini, ditambah pemisahan spin yang besar di lembah K, membuat \MoS{} menarik untuk optoelektronika,
+\eng{valleytronics}, sensor gas, dan katalisis.
+
+\section{Struktur}
+
+Satu lapisan \MoS{} terdiri atas bidang atom Mo yang diapit dua bidang atom S (\cref{fig:mos2-struct}).
+Dalam fase 2H (paling stabil), setiap Mo berkoordinasi prisma trigonal dengan enam S. Dalam koordinat
+kristal heksagonal: Mo $=(\tfrac13,\tfrac23,0)$ dan S $=(\tfrac23,\tfrac13,\pm z_\mathrm S/c)$. Bulk 2H-\MoS{}
+terdiri atas dua lapisan per sel satuan yang saling berputar \ang{180} dan terikat oleh gaya van der
+Waals.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[scale=0.85]
+% ---- tampak atas
+\begin{scope}
+\foreach \i in {-2,...,2} \foreach \j in {-2,...,2} {
+  \pgfmathsetmacro{\x}{1.2*(\i + 0.5*\j)}
+  \pgfmathsetmacro{\y}{1.0392*\j}
+  \pgfmathsetmacro{\r}{sqrt(\x*\x+\y*\y)}
+  \ifdim \r pt < 2.4pt
+    \draw[black!35] (\x,\y) -- (\x+0.6,\y+0.3464) (\x,\y) -- (\x,\y-0.6928) (\x,\y) -- (\x-0.6,\y+0.3464);
+    \fill[oiyellow!80!black] (\x,\y-0.6928) circle (3.2pt);
+    \fill[oipurple] (\x,\y) circle (4pt);
+  \fi
+}
+\node[font=\small] at (0,-2.7) {(a) tampak atas};
+\end{scope}
+% ---- tampak samping
+\begin{scope}[shift={(6.0,0)}]
+\foreach \x in {0,1.2,2.4} {
+  \fill[oiyellow!80!black] (\x+0.6,0.78) circle (3.2pt);
+  \fill[oiyellow!80!black] (\x+0.6,-0.78) circle (3.2pt);
+  \fill[oipurple] (\x,0) circle (4pt);
+  \draw[black!35] (\x,0) -- (\x+0.6,0.78) (\x,0) -- (\x+0.6,-0.78);
+  \draw[black!35] (\x,0) -- (\x-0.6,0.78) (\x,0) -- (\x-0.6,-0.78);
+}
+\fill[oiyellow!80!black] (-0.6,0.78) circle (3.2pt);
+\fill[oiyellow!80!black] (-0.6,-0.78) circle (3.2pt);
+\draw[{Latex[length=1.6mm]}-{Latex[length=1.6mm]}] (3.6,0.78) -- node[right, font=\footnotesize] {$d_\mathrm{S-S} = \SI{\modSS}{\angstrom}$} (3.6,-0.78);
+\draw[dashed, black!40] (3.0,0.78) -- (3.6,0.78) (3.0,-0.78) -- (3.6,-0.78);
+\node[font=\small] at (1.2,-2.7) {(b) tampak samping};
+\end{scope}
+\node[font=\small, anchor=west] at (0.5,2.2) {\textcolor{oipurple}{$\bullet$}\ Mo\quad \textcolor{oiyellow!80!black}{$\bullet$}\ S};
+\end{tikzpicture}
+\caption{Struktur monolayer 2H-\MoS{}. (a) Tampak atas: Mo dan S menempati dua subkisi berbeda dari kisi
+heksagonal, seperti A dan B pada graphene. (b) Tampak samping: setiap Mo diapit dua lapisan S yang
+berimpit secara vertikal (koordinasi prisma trigonal).}
+\label{fig:mos2-struct}
+\end{figure}
+
+\paragraph{Relaksasi.} \code{vc-relax} (\kw{cell_dofree = '2Dxy'}, \SI{35}{\Ry}/\SI{280}{\Ry}, grid
+$15\times15\times1$) memberikan $a = \SI{\moA}{\angstrom}$, $d_\mathrm{Mo-S}=\SI{\modMoS}{\angstrom}$, dan
+jarak vertikal S--S $=\SI{\modSS}{\angstrom}$. Nilai $a$ eksperimen bulk adalah
+\SI{3.16}{\angstrom}~\cite{Wakabayashi1975}. Nilai $a$ dari PBE lebih besar sekitar 0.7\%.
+
+\section{Struktur pita monolayer dan karakter orbital}
+
+\Cref{fig:mos2-bands} menunjukkan struktur pita monolayer \MoS{} dengan \eng{fat bands}: ukuran lingkaran
+sebanding dengan bobot proyeksi orbital Mo $d$ yang dihitung \code{projwfc.x}. Untuk menghasilkannya,
+\code{projwfc.x} dijalankan setelah perhitungan \code{bands} dengan opsi \kw{filproj}:
+\begin{qeinput}{projwfc\_bands.in}
+&PROJWFC
+  prefix   = 'ml'
+  outdir   = './tmp'
+  filproj  = 'ml_bandsproj'   ! simpan proyeksi per (k, pita)
+  lsym     = .false.          ! jangan simetrisasi: k mengikuti jalur
+/
+\end{qeinput}
+
+\begin{figure}[t]
+\centering
+\includegraphics{mos2_bands_pdos}
+\caption{(a) Struktur pita monolayer \MoS{} (PBE, tanpa SOC). Luas lingkaran sebanding dengan bobot
+proyeksi pada Mo $d_{z^2}$ (oranye) dan Mo $d_{xy}+d_{x^2-y^2}$ (biru). Daerah abu-abu adalah celah pita.
+Panah menandai celah langsung di K. (b) PDOS dari \code{nscf} $36\times36\times1$, dihaluskan Gaussian
+\SI{0.05}{\electronvolt}. Energi diacu ke VBM.}
+\label{fig:mos2-bands}
+\end{figure}
+
+Pengamatan penting:
+\begin{itemize}
+  \item \textbf{CBM di K} berkarakter Mo $d_{z^2}$ (bobot \moCharCBMKdz{}), sedangkan \textbf{puncak pita valensi
+        di K} berkarakter Mo $d_{xy}/d_{x^2-y^2}$ (bobot \moCharVBMKdxy{}). Transisi K--K adalah transisi
+        $d$--$d$ yang diizinkan karena pencampuran dengan S $p$.
+  \item \textbf{Puncak pita valensi di Γ} berkarakter Mo $d_{z^2}$ (\moCharVBMGdz{}) bercampur S $p_z$
+        (\moCharVBMGpz{}). Orbital ini menonjol keluar bidang sehingga sangat peka terhadap lapisan
+        tetangga. Kepekaan orbital ini menjelaskan transisi celah pita pada bilayer dan bulk.
+  \item Pita valensi di Γ dan K hampir sejajar: dalam perhitungan ini Γ lebih tinggi
+        \SI{\moDGK}{\milli\electronvolt}. Tanpa SOC, celah fundamental PBE adalah \SI{\moGap}{\electronvolt}
+        (Γ$\to$K) dan celah langsung di K adalah \SI{\moGapKK}{\electronvolt}. Urutan Γ/K yang sangat tipis ini
+        bergantung pada parameter kisi dan pseudopotensial. SOC (\cref{sec:soc}) dan regangan
+        (\cref{sec:strain}) dapat mengubahnya.
+\end{itemize}
+Celah optik eksperimen monolayer sekitar \SI{1.9}{\electronvolt}~\cite{Mak2010,Splendiani2010}.
+Celah kuasipartikel sebenarnya jauh lebih besar (perhitungan GW untuk monolayer bebas memberi sekitar
+\SI{2.7}{\electronvolt}~\cite{Qiu2013}) karena energi ikat eksiton yang besar pada 2D. Kesesuaian kebetulan antara celah PBE dan celah optik tidak boleh disalahartikan.
+
+\section{Dari monolayer ke bulk}\label{sec:layers}
+
+\subsection{Ikatan antarlapis: perlunya koreksi vdW}
+Lapisan-lapisan \MoS{} bulk terikat oleh gaya van der Waals. \code{vc-relax} bulk 2H-\MoS{} (6 atom, grid
+$15\times15\times4$) dengan PBE-D3(BJ) memberikan $a=\SI{\moBulkA}{\angstrom}$ dan $c=\SI{\moBulkC}{\angstrom}$. Nilai
+eksperimen $a=\SI{3.16}{\angstrom}$ dan $c=\SI{12.29}{\angstrom}$~\cite{Wakabayashi1975}. Input yang dipakai:
+\qefile{mos2_bulk_vcrelax.in}
+Perhatikan bahwa $a$ bulk dengan D3 sedikit lebih kecil daripada $a$ monolayer dengan PBE murni
+(\SI{\moA}{\angstrom}): koreksi D3 juga bekerja di dalam bidang.
+
+\paragraph{Kurva energi ikat antarlapis (tugas).} Untuk melihat peran koreksi vdW secara langsung, hitung
+energi bulk sebagai fungsi tinggi sel $c$ dengan geometri tiap lapisan dibekukan, sekali dengan PBE murni dan
+sekali dengan PBE-D3(BJ):
+\begin{enumerate}
+  \item Ambil $a$, $c_0$, dan parameter posisi S, $u$, dari \code{vc-relax}. Dengan Mo pada $z=\tfrac14,\tfrac34$ dan
+        S pada $z = u, u-\tfrac12, 1-u, \tfrac32-u$ (koordinat kristal), jarak vertikal Mo--S di dalam lapisan adalah
+        $z_\mathrm S = (\tfrac34-u)\,c_0$.
+  \item Untuk setiap $c$ (misalnya 11.4--\SI{17}{\angstrom}, ditambah acuan \SI{26}{\angstrom}), pakai
+        $u(c) = \tfrac34 - z_\mathrm S/c$ agar geometri \emph{di dalam} lapisan tetap. Kesalahan yang mudah terjadi
+        adalah mempertahankan jarak ke atom lapisan \emph{lain}. Kesalahan ini menghasilkan kurva yang curam dan tidak bermakna.
+  \item Untuk $c$ besar gunakan \kw{mixing_beta = 0.3} dan \kw{mixing_mode = 'local-TF'}. Dengan pengaturan bawaan,
+        SCF sel panjang mudah gagal konvergen (\cref{ch:masalah}).
+  \item Plot $[E(c)-E(\SI{26}{\angstrom})]/6$ per atom. Kedalaman minimum adalah energi ikat antarlapis.
+\end{enumerate}
+Skrip \code{calc\_mos2\_bind\_ref.py} menjalankan langkah-langkah ini. Yang diharapkan: tanpa koreksi vdW, PBE
+hanya memberikan minimum yang sangat dangkal (atau tidak ada sama sekali) pada $c$ yang terlalu besar, sedangkan
+PBE-D3(BJ) memberikan minimum yang jelas di dekat nilai eksperimen.
+
+\subsection{Transisi celah pita: langkah perhitungan}
+Eksperimen menunjukkan bahwa celah pita \MoS{} berubah dari tak langsung (bulk, sekitar
+\SI{1.29}{\electronvolt}) menjadi langsung (monolayer, sekitar \SI{1.9}{\electronvolt} secara optik)~\cite{Mak2010,Splendiani2010}.
+Asal-usulnya dapat dipahami dari karakter orbital pada \cref{fig:mos2-bands}: keadaan di Γ berkarakter
+$d_{z^2}$ + S $p_z$ yang menonjol keluar bidang, sehingga berinteraksi kuat dengan lapisan tetangga dan
+terbelah. Puncak pita valensi di Γ naik, sedangkan minimum pita konduksi berpindah dari K ke lembah Q
+($\Lambda$) di antara Γ dan K. Keadaan di K yang berkarakter $d_{xy}/d_{x^2-y^2}$ (dalam bidang) hampir tidak
+terpengaruh. Sebagai latihan, ikuti langkah-langkah berikut untuk menghitung sendiri struktur pita bilayer.
+
+\begin{enumerate}
+\item \textbf{Bulk.} Gunakan geometri \code{vc-relax} PBE-D3(BJ) di atas (6 atom, \kw{ibrav = 4}), lalu
+  SCF dengan grid $15\times15\times4$, dan perhitungan \code{bands} dengan \kw{nbnd = 36} sepanjang
+  Γ--M--K--Γ--A (26 pita terisi):
+\begin{qeinput}{mos2\_bulk\_bands.in (kartu K\_POINTS)}
+K_POINTS crystal_b
+5
+  0.000000 0.000000 0.0  50 ! G
+  0.500000 0.000000 0.0  30 ! M
+  0.333333 0.333333 0.0  60 ! K
+  0.000000 0.000000 0.0  20 ! G
+  0.000000 0.000000 0.5   1 ! A
+\end{qeinput}
+\item \textbf{Bilayer.} Ambil kedua lapisan dari sel bulk, letakkan dalam sel dengan $c=\SI{30}{\angstrom}$,
+  relaksasi posisi atom (\code{relax}, D3 aktif, $a$ dari bulk), lalu SCF dan \code{bands} dengan grid
+  $15\times15\times1$. Dengan ASE:
+\begin{lstlisting}[style=py, basicstyle=\ttfamily\footnotesize, frame=single, rulecolor=\color{black!30}]
+from ase.io import read
+bulk = read("bulk_vc_relax_d3.out", format="espresso-out", index=-1)
+bl = bulk.copy()
+bl.cell[2] = [0, 0, 30.0]           # tambahkan vakum
+bl.center(axis=2)                   # pusatkan kedua lapisan
+bl.write("bilayer.in", format="espresso-in",
+         input_data={"control": {"calculation": "relax"},
+                     "system": {"ecutwfc": 35, "ecutrho": 280, "vdw_corr": "dft-d3",
+                                "dftd3_version": 4}},
+         pseudopotentials={"Mo": "Mo_ONCV_PBE-1.0.oncvpsp.upf", "S": "s_pbe_v1.4.uspp.F.UPF"},
+         kpts=(15, 15, 1))
+\end{lstlisting}
+\item \textbf{Analisis.} Dari file \texttt{*.gnu}, tentukan VBM (maksimum pita ke-$N_\mathrm{occ}$) dan CBM (minimum pita
+  berikutnya) beserta lokasinya. Bandingkan celah fundamental dan celah langsung K--K untuk monolayer,
+  bilayer, dan bulk dalam satu tabel. Yang diharapkan: celah K--K hampir tetap, sedangkan celah
+  fundamental menyusut dan menjadi tak langsung (Γ$\to$Q) untuk bilayer dan bulk.
+\end{enumerate}
+
+\section{Spin--orbit coupling}\label{sec:soc}
+
+Mo adalah unsur berat ($Z=42$), sehingga spin--orbit coupling (SOC) tidak dapat diabaikan. Monolayer
+\MoS{} tidak memiliki pusat inversi, sehingga SOC mengangkat degenerasi spin di titik K. Perhitungan
+DFT melaporkan pemisahan pita valensi di K sekitar \SI{150}{\milli\electronvolt} dan pemisahan pita konduksi yang
+jauh lebih kecil (orde beberapa meV)~\cite{Zhu2011,Kormanyos2015}, sesuai dengan selisih energi eksiton A
+dan B yang teramati~\cite{Mak2010}. Pemisahan ini berlawanan tanda di K dan K$'$ sehingga spin terkunci pada
+lembah (\eng{spin--valley locking})~\cite{Xiao2012}. Pita konduksi di K berkarakter $d_{z^2}$ ($m_l=0$),
+sehingga SOC orde pertamanya nol. Akibatnya, pemisahan pita konduksi di K kecil.
+
+Perhitungan SOC di QE memerlukan:
+\begin{enumerate}
+  \item pseudopotensial \eng{fully relativistic} untuk semua unsur;
+  \item \kw{noncolin = .true.} dan \kw{lspinorb = .true.} pada \texttt{\&SYSTEM};
+  \item jumlah pita dua kali lipat karena setiap pita kini berupa spinor. Untuk monolayer, 26 pita terisi.
+\end{enumerate}
+Karena SSSP tidak menyediakan pseudopotensial FR, untuk catatan ini telah disiapkan PAW pslibrary 1.0.0
+(versi \eng{scalar-relativistic} dan \eng{fully relativistic}) yang dibangkitkan dengan \code{ld1.x}
+(\cref{app:reproduksi}). Dalam proyek perhitungan, file tersebut tersimpan di \texttt{qe/pseudo/}.
+\begin{qeinput}{mos2\_soc\_scf.in (bagian yang relevan)}
+&SYSTEM
+  ibrav = 4, celldm(1) = 6.0157, celldm(3) = 6.2827, nat = 3, ntyp = 2
+  ecutwfc  = 50
+  ecutrho  = 400
+  noncolin = .true.
+  lspinorb = .true.
+/
+ATOMIC_SPECIES
+  Mo  95.950  Mo.rel-pbe-spn-kjpaw_psl.1.0.0.UPF
+  S   32.060  S.rel-pbe-n-kjpaw_psl.1.0.0.UPF
+K_POINTS automatic
+  12 12 1 0 0 0
+\end{qeinput}
+\paragraph{Langkah.} (1) SCF tanpa SOC dengan pseudopotensial pslibrary \eng{scalar-relativistic} yang
+sepadan pada geometri yang sama; (2) SCF dengan SOC; (3) \code{bands} untuk keduanya
+(\kw{nbnd} = 20 dan 40) sepanjang Γ--M--K--Γ; (4) di titik K, hitung
+$\Delta_\mathrm{VB} = \varepsilon_{26}-\varepsilon_{25}$ dan $\Delta_\mathrm{CB}=\varepsilon_{28}-\varepsilon_{27}$
+(indeks pita mulai dari 1). Perhatikan juga apakah puncak pita valensi berpindah dari Γ ke K setelah SOC
+disertakan. Pada perhitungan tanpa SOC di atas, selisih Γ--K hanya \SI{\moDGK}{\milli\electronvolt}.
+
+\section{Rekayasa regangan}\label{sec:strain}
+
+Regangan biaksial $\varepsilon$ diterapkan dengan mengubah $a = a_0(1+\varepsilon)$, lalu posisi atom direlaksasi
+(\code{relax}) pada sel tetap. Eksperimen menunjukkan celah optik monolayer turun saat diregangkan
+secara tarik~\cite{Conley2013}. Skrip berikut menjalankan pemindaian $-4\%\le\varepsilon\le4\%$:
+\begin{lstlisting}[style=py, basicstyle=\ttfamily\footnotesize, frame=single, rulecolor=\color{black!30}]
+import numpy as np, subprocess
+a0, zS = 3.183, 1.563            # Å, hasil vc-relax (Bab ini)
+tmpl = open("mos2_relax_template.in").read()   # berisi {A} dan {ZS}
+for eps in np.arange(-0.04, 0.041, 0.01):
+    a = a0 * (1 + eps)
+    inp = tmpl.format(A=a, ZS=zS / 20.0)          # c = 20 Å, z(S) dalam koordinat kristal
+    open(f"strain_{eps:+.2f}.in", "w").write(inp)
+    subprocess.run(f"mpirun -np 4 pw.x -in strain_{eps:+.2f}.in > strain_{eps:+.2f}.out",
+                   shell=True, check=True)
+    # lalu: SCF + 'bands' Γ–M–K–Γ pada geometri akhir, simpan celah K–K, Γ–K, dan K–Q
+\end{lstlisting}
+Plot celah K--K, Γ--K, dan K--Q terhadap $\varepsilon$. Pertanyaan yang perlu dijawab: berapa laju penurunan
+celah langsung (meV per \% regangan), dan pada regangan berapa urutan VBM di Γ dan K berbalik? Karena
+selisih Γ--K tanpa regangan sangat kecil (\SI{\moDGK}{\milli\electronvolt}), urutan ini sangat peka terhadap
+regangan. Hal ini juga menjelaskan mengapa berbagai publikasi DFT kadang melaporkan celah monolayer yang
+sedikit tak langsung atau langsung, tergantung parameter kisi yang dipakai.
+
+\begin{latihan}
+\item Dengan \code{projwfc.x}, tentukan karakter orbital minimum pita konduksi di lembah Q (antara Γ dan K)
+  pada bulk \MoS{}. Mengapa lembah ini turun saat lapisan ditambahkan?
+\item Ulangi perhitungan monolayer dengan parameter kisi eksperimen \SI{3.16}{\angstrom}. Apakah VBM berpindah
+  dari Γ ke K? Kaitkan dengan \cref{sec:strain}.
+\item Jelaskan secara kualitatif mengapa pemisahan spin di K dan K$'$ berlawanan tanda (petunjuk: simetri
+  pembalikan waktu).
+\item Hitung massa efektif lubang di K tanpa dan dengan SOC. Apakah SOC mengubahnya secara signifikan?
+\item Usulkan prosedur untuk menghitung celah pita monolayer \MoS{} yang lebih dapat dibandingkan dengan
+  eksperimen. Langkah apa saja yang diperlukan setelah DFT?
+\end{latihan}

@@ -1,0 +1,180 @@
+\chapter{Anatomi Input dan Output \texttt{pw.x}}\label{ch:input}
+
+\begin{intisari}[Tujuan bab]
+Mampu menulis file input \code{pw.x} dari nol, memahami fungsi setiap \eng{namelist} dan \eng{card},
+serta membaca informasi penting dari file output. Contoh yang dipakai: silikon kristal (struktur intan).
+\end{intisari}
+
+\section{Struktur file input}
+
+File input \code{pw.x} terdiri atas dua jenis blok:
+\begin{enumerate}
+  \item \textbf{Namelist} Fortran: diawali \texttt{\&NAMA} dan diakhiri \texttt{/}. Isinya pasangan
+        \texttt{kata\_kunci = nilai} dengan urutan bebas. Tiga namelist wajib ada: \texttt{\&CONTROL},
+        \texttt{\&SYSTEM}, \texttt{\&ELECTRONS}. Namelist \texttt{\&IONS} wajib untuk relaksasi, dan
+        \texttt{\&CELL} untuk optimasi sel.
+  \item \textbf{Card}: diawali kata kunci huruf kapital (misalnya \texttt{ATOMIC\_SPECIES}) diikuti
+        data dengan format tetap.
+\end{enumerate}
+Berikut input lengkap untuk perhitungan SCF silikon. Ini adalah file yang benar-benar dipakai
+untuk \cref{fig:si-bands} (dengan \kw{pseudo_dir} dan \kw{outdir} disederhanakan).
+
+\begin{qeinput}{si\_scf.in}
+&CONTROL
+  calculation = 'scf'          ! jenis perhitungan
+  prefix      = 'si'           ! nama dasar file keluaran
+  outdir      = './tmp'        ! folder data (fungsi gelombang, kerapatan)
+  pseudo_dir  = './pseudo'     ! folder file UPF
+  tprnfor     = .true.         ! cetak gaya
+  tstress     = .true.         ! cetak tegangan
+/
+&SYSTEM
+  ibrav     = 2                ! kisi fcc
+  celldm(1) = 10.33665836      ! a = 5.470 Å (dalam bohr)
+  nat       = 2                ! jumlah atom
+  ntyp      = 1                ! jumlah jenis atom
+  ecutwfc   = 30               ! cutoff fungsi gelombang (Ry)
+  ecutrho   = 240              ! cutoff kerapatan (Ry), dual = 8
+/
+&ELECTRONS
+  conv_thr  = 1e-10            ! kriteria konvergensi SCF (Ry)
+/
+ATOMIC_SPECIES
+  Si  28.085  Si.pbe-n-rrkjus_psl.1.0.0.UPF
+ATOMIC_POSITIONS crystal
+  Si  0.00  0.00  0.00
+  Si  0.25  0.25  0.25
+K_POINTS automatic
+  8 8 8  0 0 0
+\end{qeinput}
+
+\section{Namelist \texttt{\&CONTROL}}
+Mengatur \emph{apa} yang dihitung dan \emph{di mana} file disimpan.
+\begin{description}[style=nextline, leftmargin=2.2cm, font=\ttfamily\small]
+  \item[calculation] \texttt{'scf'} (bawaan), \texttt{'nscf'}, \texttt{'bands'}, \texttt{'relax'},
+        \texttt{'vc-relax'}, \texttt{'md'}.
+  \item[prefix, outdir] nama dan lokasi folder \texttt{prefix.save}. Harus konsisten antarlangkah
+        (\cref{fig:workflow}).
+  \item[pseudo\_dir] lokasi file pseudopotensial.
+  \item[tprnfor, tstress] cetak gaya dan tensor tegangan (otomatis aktif untuk relaksasi).
+  \item[forc\_conv\_thr, etot\_conv\_thr] kriteria konvergensi relaksasi ionik (\cref{ch:relaksasi}).
+\end{description}
+
+\section{Namelist \texttt{\&SYSTEM}}
+Mendefinisikan sistem fisis dan basis.
+\begin{description}[style=nextline, leftmargin=2.2cm, font=\ttfamily\small]
+  \item[ibrav] jenis kisi Bravais. \texttt{ibrav=0} berarti vektor sel diberikan eksplisit di card
+        \texttt{CELL\_PARAMETERS}. Gunakan \texttt{ibrav=2} untuk kisi fcc dan \texttt{ibrav=4} untuk kisi heksagonal.
+  \item[celldm(i) atau A, C] parameter kisi. \kw{celldm(1)} dinyatakan dalam bohr. Sebagai alternatif, gunakan \kw{A} dalam Å.
+        Jangan memakai keduanya sekaligus.
+  \item[nat, ntyp] jumlah atom dan jumlah jenis atom.
+  \item[ecutwfc, ecutrho] dua cutoff (\cref{sec:dual}).
+  \item[occupations] \texttt{'fixed'} (isolator, bawaan), \texttt{'smearing'} (logam),
+        \texttt{'tetrahedra\_opt'} (DOS pada perhitungan \code{nscf}).
+  \item[nspin] 1 (tanpa spin) atau 2 (spin terpolarisasi), dengan \kw{starting_magnetization(i)}.
+  \item[nbnd] jumlah pita yang dihitung. Untuk isolator, nilai bawaannya adalah setengah jumlah elektron. Untuk memasukkan pita
+        konduksi, naikkan \kw{nbnd} secara eksplisit.
+  \item[vdw\_corr] koreksi dispersi, misalnya \texttt{'dft-d3'} (\cref{sec:vdw}).
+\end{description}
+
+\section{Namelist \texttt{\&ELECTRONS}}
+Mengatur siklus SCF (\cref{fig:scf}).
+\begin{description}[style=nextline, leftmargin=2.2cm, font=\ttfamily\small]
+  \item[conv\_thr] ambang \texttt{estimated scf accuracy} (Ry, bawaan $10^{-6}$). Untuk fonon atau
+        energi yang presisi, gunakan $10^{-10}$. Sebagai aturan praktis, skalakan ambang ini dengan jumlah atom.
+  \item[mixing\_beta] faktor pencampuran (bawaan 0.7). Turunkan ke 0.1--0.3 bila SCF berosilasi.
+  \item[mixing\_mode] \texttt{'plain'}, \texttt{'TF'}, atau \texttt{'local-TF'} (untuk slab/permukaan).
+  \item[electron\_maxstep] jumlah iterasi maksimum (bawaan 100).
+  \item[diagonalization] \texttt{'david'} (bawaan), \texttt{'cg'}, \texttt{'ppcg'}, \texttt{'paro'}.
+\end{description}
+
+\section{Card-card}
+\begin{description}[style=nextline, leftmargin=2.2cm, font=\ttfamily\small]
+  \item[ATOMIC\_SPECIES] satu baris per jenis: label, massa (amu, hanya untuk dinamika), file UPF.
+  \item[ATOMIC\_POSITIONS] satuan \texttt{alat}, \texttt{bohr}, \texttt{angstrom}, atau \texttt{crystal}.
+        Tiga bilangan bulat tambahan (0/1) setelah koordinat membekukan atau membebaskan atom
+        per arah saat relaksasi.
+  \item[K\_POINTS] \texttt{automatic} (grid MP), \texttt{gamma} (hanya Γ, dengan trik bilangan real
+        yang lebih cepat), \texttt{crystal\_b} (jalur untuk struktur pita), \texttt{tpiba} atau
+        \texttt{crystal} (daftar eksplisit).
+  \item[CELL\_PARAMETERS] vektor sel bila \texttt{ibrav=0}.
+\end{description}
+
+\begin{catatan}[Memeriksa geometri sebelum menghitung]
+Sebelum menjalankan perhitungan panjang, selalu visualisasikan struktur. Program seperti XCrySDen,
+VESTA, atau Python ASE (\texttt{ase.io.read('x.in', format='espresso-in')}) dapat membaca input QE
+langsung. Kesalahan satuan pada \texttt{ATOMIC\_POSITIONS} adalah sumber galat paling umum.
+\end{catatan}
+
+\section{Menjalankan dan membaca output}
+
+\begin{shell}
+mpirun -np 2 pw.x -nk 2 -in si_scf.in > si_scf.out
+\end{shell}
+Bagian-bagian penting dari output (dikutip langsung dari \code{qe/si/bs\_scf.out}):
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize, frame=single, rulecolor=\color{black!30}]
+     lattice parameter (alat)  =      10.3367  a.u.
+     unit-cell volume          =     276.1090 (a.u.)^3
+     number of electrons       =         8.00
+     number of Kohn-Sham states=            4
+     kinetic-energy cutoff     =      30.0000  Ry
+     charge density cutoff     =     240.0000  Ry
+     48 Sym. Ops., with inversion, found (24 have fractional translation)
+     number of k points=    29
+     Dense  grid:    17261 G-vectors     FFT dimensions: (  40,  40,  40)
+     ...
+     estimated scf accuracy    <       0.05215357 Ry
+     estimated scf accuracy    <       0.00282766 Ry
+     ...
+     estimated scf accuracy    <          4.4E-10 Ry
+     highest occupied level (ev):     5.9805
+!    total energy              =     -22.83971598 Ry
+     one-electron contribution =       4.99910212 Ry
+     hartree contribution      =       1.12049625 Ry
+     xc contribution           =     -12.28298323 Ry
+     ewald contribution        =     -16.67633112 Ry
+     convergence has been achieved in   9 iterations
+          total   stress  (Ry/bohr**3)                   (kbar)     P=       -0.35
+\end{lstlisting}
+Beberapa hal yang perlu diperhatikan:
+\begin{itemize}
+  \item Grid $8\times8\times8$ (512 titik) tereduksi menjadi 29 titik tak tereduksi berkat 48 operasi simetri.
+  \item Baris yang diawali \texttt{!} adalah energi total akhir. Gunakan \texttt{grep '\^{}!' *.out} untuk
+        mengambilnya dari banyak file. Jumlah empat kontribusi di bawahnya sama dengan energi total
+        (\cref{eq:Etot-KS}).
+  \item \texttt{estimated scf accuracy} turun kira-kira secara geometrik. SCF berhenti saat nilainya di
+        bawah \kw{conv_thr}.
+  \item \texttt{highest occupied level} adalah puncak pita valensi pada titik-$\vk$ grid SCF. Nilai
+        absolutnya tidak bermakna fisis karena potensial rata-rata pada sistem periodik ditetapkan nol.
+        Besaran yang bermakna secara fisis adalah selisih energi.
+  \item Tekanan $P=\SI{-0.35}{\kilo\bar}$ kecil karena parameter kisi yang dipakai adalah hasil optimasi
+        (\cref{ch:relaksasi}).
+\end{itemize}
+
+\begin{awas}[Satuan energi]
+Energi total di output dalam Ry, nilai eigen dalam eV. Selalu konversikan secara eksplisit
+($\SI{1}{\Ry}=\SI{13.605693}{\electronvolt}$) dan tuliskan satuannya di setiap tabel atau grafik.
+\end{awas}
+
+\section{Membuat input secara terprogram}
+Untuk studi konvergensi atau pemindaian parameter, menulis input dengan tangan rawan galat. Semua input
+di catatan ini dibangkitkan oleh fungsi Python kecil. Versi ringkasnya:
+\begin{lstlisting}[style=py, basicstyle=\ttfamily\footnotesize, frame=single, rulecolor=\color{black!30}]
+import subprocess
+template = open("si_scf.in").read()
+for ec in [20, 30, 40, 50]:
+    inp = template.replace("ecutwfc   = 30", f"ecutwfc   = {ec}") \
+                  .replace("ecutrho   = 240", f"ecutrho   = {8*ec}")
+    open(f"si_ec{ec}.in", "w").write(inp)
+    subprocess.run(f"mpirun -np 2 pw.x -in si_ec{ec}.in > si_ec{ec}.out", shell=True)
+\end{lstlisting}
+Pustaka seperti ASE (\texttt{ase.calculators.espresso}) atau AiiDA menyediakan cara yang lebih lengkap.
+
+\begin{latihan}
+\item Ubah input Si agar memakai \kw{ibrav = 0} dengan \texttt{CELL\_PARAMETERS} eksplisit untuk
+  vektor fcc primitif. Pastikan energi totalnya sama hingga $10^{-6}$~Ry.
+\item Ganti \texttt{ATOMIC\_POSITIONS crystal} dengan \texttt{alat}. Berapa koordinat atom kedua?
+\item Verifikasi bahwa jumlah keempat kontribusi energi pada output sama dengan energi total.
+\item Naikkan \kw{nbnd} menjadi 8. Apa yang berubah pada output? Mengapa nilai \texttt{highest occupied
+  level} kini disertai \texttt{lowest unoccupied level}?
+\end{latihan}

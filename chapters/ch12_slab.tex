@@ -1,0 +1,163 @@
+\chapter{Memodelkan Material 2D dengan Supercell}\label{ch:slab}
+
+\begin{intisari}[Tujuan bab]
+Memahami cara memodelkan lapisan 2D dalam kode periodik: vakum, grid titik-$\vk$ 2D, relaksasi sel
+2D, koreksi dipol, dan pemotongan Coulomb 2D. Pembaca kemudian menghitung potensial rata-rata bidang, fungsi
+kerja, dan penjajaran pita terhadap tingkat vakum.
+\end{intisari}
+
+\section{Lapisan tunggal dalam kotak periodik}
+
+Kode gelombang bidang selalu periodik dalam tiga arah. Untuk memodelkan monolayer, kita membuat sel
+yang memuat satu lapisan dan ruang kosong (vakum) di atas dan di bawahnya, lalu sel ini diulang secara
+periodik (\cref{fig:supercell}). Hasilnya adalah tumpukan lapisan yang dipisahkan vakum. Bila vakum
+cukup tebal, interaksi antarlapisan ``bayangan'' dapat diabaikan.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=1cm, y=1cm]
+% lapisan dan bayangan
+\foreach \z/\lab in {0/{lapisan bayangan}, 2.6/{lapisan dalam sel}, 5.2/{lapisan bayangan}} {
+  \fill[oiblue!20] (0,\z-0.18) rectangle (6,\z+0.18);
+  \foreach \x in {0.3,0.9,...,5.8} \fill[oiblue!80!black] (\x,\z) circle (2.2pt);
+  \foreach \x in {0.6,1.2,...,5.8} { \fill[oiorange] (\x,\z+0.14) circle (1.5pt); \fill[oiorange] (\x,\z-0.14) circle (1.5pt);}
+  \node[font=\footnotesize, anchor=west] at (6.2,\z) {\lab};
+}
+\draw[very thick, black] (0,1.3) rectangle (6,3.9);
+\node[font=\small, anchor=south west] at (0,3.92) {sel simulasi (\texttt{CELL\_PARAMETERS})};
+\draw[{Latex[length=2mm]}-{Latex[length=2mm]}] (-0.4,2.8) -- node[left, font=\footnotesize, align=right] {vakum\\$\gtrsim$ \SI{15}{\angstrom}} (-0.4,5.0);
+\draw[{Latex[length=2mm]}-{Latex[length=2mm]}] (-1.6,1.3) -- node[left, font=\footnotesize] {$c$} (-1.6,3.9);
+\draw[->, thick] (7.9,1.0) -- (7.9,2.0) node[right, font=\small] {$z$};
+\draw[->, thick] (7.9,1.0) -- (8.9,1.0) node[below, font=\small] {$x,y$};
+\end{tikzpicture}
+\caption{Model \eng{supercell} untuk material 2D. Satu lapisan (di sini skematik \MoS{}: Mo biru, S oranye)
+diletakkan dalam sel dengan tinggi $c$. Pengulangan periodik menghasilkan lapisan-lapisan bayangan
+yang dipisahkan vakum.}
+\label{fig:supercell}
+\end{figure}
+
+\paragraph{Konsekuensi praktis.}
+\begin{itemize}
+  \item Grid titik-$\vk$: $N\times N\times 1$. Pada arah $z$ tidak ada dispersi (bila vakum cukup), sehingga
+        satu titik sudah memadai.
+  \item Relaksasi sel: \kw{cell_dofree = '2Dxy'} (\cref{ch:relaksasi}).
+  \item Biaya: jumlah gelombang bidang sebanding dengan volume sel, termasuk vakum. Vakum
+        \SI{20}{\angstrom} pada graphene membuat sel kira-kira enam kali lebih tinggi daripada jarak
+        antarlapis grafit (\SI{3.35}{\angstrom}).
+  \item Tekanan yang dicetak QE dirata-rata atas seluruh volume sel, termasuk vakum. Tegangan 2D yang
+        bermakna adalah $\sigma_{xx}\cdot c$ (satuan N/m).
+\end{itemize}
+
+\section{Seberapa tebal vakum?}
+
+\Cref{fig:gr-vac}a menunjukkan energi total graphene terhadap tinggi sel $c$. Pada $c=\SI{6}{\angstrom}$
+(vakum sekitar \SI{6}{\angstrom}, lebih tipis dari dua kali jangkauan awan $\pi$) galatnya sekitar
+\SI{10}{\milli\electronvolt/atom}. Pada $c=\SI{8}{\angstrom}$, galatnya turun di bawah
+\SI{1}{\milli\electronvolt/atom}, dan untuk $c\ge\SI{10}{\angstrom}$ di bawah
+\SI{0.01}{\milli\electronvolt/atom}. Untuk graphene netral tanpa dipol, energi total konvergen sangat
+cepat. Namun energi total bukan satu-satunya besaran:
+\begin{itemize}
+  \item \textbf{Tingkat vakum} (untuk fungsi kerja dan penjajaran pita) memerlukan daerah tempat
+        potensial benar-benar datar, sehingga vakum perlu lebih tebal;
+  \item \textbf{Molekul teradsorpsi} menambah tinggi efektif lapisan;
+  \item \textbf{Sistem bermuatan atau berdipol} merasakan interaksi elektrostatik jarak jauh yang meluruh
+        lambat terhadap $c$.
+\end{itemize}
+Karena itu kita memakai $c=\SI{20}{\angstrom}$ untuk semua material 2D di catatan ini.
+
+\begin{figure}[t]
+\centering
+\includegraphics{gr_vacuum}
+\caption{(a) Konvergensi energi total graphene terhadap tinggi sel $c$, relatif terhadap
+$c=\SI{30}{\angstrom}$ (grid $24\times24\times1$, \SI{45}{\Ry}). Lantai sekitar
+$10^{-3}$~meV/atom adalah batas presisi numerik SCF. (b) Potensial elektrostatik rata-rata bidang
+$\bar V(z)$ untuk $c=\SI{20}{\angstrom}$. Fungsi kerja $\Phi$ adalah selisih antara tingkat vakum dan
+energi Fermi.}
+\label{fig:gr-vac}
+\end{figure}
+
+\section{Potensial rata-rata bidang dan fungsi kerja}
+
+Fungsi kerja $\Phi$ adalah energi minimum untuk memindahkan elektron dari tingkat Fermi ke vakum:
+\begin{equation}
+\Phi = V_\mathrm{vak} - \EF .
+\end{equation}
+Dalam kode periodik, nilai absolut nilai eigen tidak bermakna (rata-rata potensial sel ditetapkan nol),
+tetapi selisih terhadap potensial elektrostatik di vakum bermakna. Prosedurnya:
+\begin{enumerate}
+  \item SCF seperti biasa;
+  \item \code{pp.x} dengan \kw{plot_num = 11} (potensial ionik lokal + Hartree, tanpa XC, karena di vakum
+        $\vxc\to0$);
+  \item \code{average.x} untuk merata-rata pada bidang $xy$:
+\begin{qeinput}{average.in}
+1                 ! jumlah file
+gr_vtot.dat       ! filplot dari pp.x
+1.0               ! bobot
+1000              ! jumlah titik sepanjang z
+3                 ! arah rata-rata (3 = z)
+3.0               ! lebar jendela rata-rata makroskopik (bohr)
+\end{qeinput}
+  \item Ambil $V_\mathrm{vak}$ dari daerah datar di tengah vakum (file \texttt{avg.dat}, kolom kedua, dalam Ry).
+\end{enumerate}
+Untuk graphene diperoleh $\Phi = \SI{\grWF}{\electronvolt}$ (\cref{fig:gr-vac}b), sedikit di bawah nilai
+eksperimen sekitar \SI{4.6}{\electronvolt} untuk graphene netral~\cite{Yu2009}.
+
+\section{Penjajaran pita terhadap vakum}
+
+Untuk semikonduktor, besaran yang analog adalah energi ionisasi $I=V_\mathrm{vak}-E_\mathrm{VBM}$ dan
+afinitas elektron $\chi = V_\mathrm{vak}-E_\mathrm{CBM}$. \Cref{fig:alignment} menunjukkan hasil untuk
+monolayer \MoS{}: $I=\SI{\moIP}{\electronvolt}$ dan $\chi=\SI{\moEA}{\electronvolt}$ (PBE). Bila dijajarkan
+dengan fungsi kerja graphene, terlihat bahwa $\EF$ graphene dan CBM \MoS{} hampir sejajar
+(selisihnya hanya \SI{\alignGap}{\electronvolt}, jauh di bawah ketidakpastian PBE). Diagram
+semacam ini sangat berguna untuk menebak arah transfer muatan pada heterostruktur atau adsorpsi
+(\cref{part:ads}), dengan catatan bahwa PBE meremehkan celah pita sehingga CBM terlalu rendah.
+
+\begin{figure}[t]
+\centering
+\includegraphics{band_alignment}
+\caption{(a) Potensial rata-rata bidang monolayer \MoS{} relatif terhadap tingkat vakum, dengan posisi
+VBM dan CBM (PBE, tanpa SOC). (b) Diagram penjajaran pita: energi Fermi graphene dan tepi pita \MoS{}
+terhadap vakum.}
+\label{fig:alignment}
+\end{figure}
+
+\section{Koreksi dipol}\label{sec:dipol}
+
+Bila lapisan tidak simetris terhadap bidang tengahnya, misalnya karena molekul teradsorpsi hanya di
+satu sisi, sistem memiliki momen dipol $p_z$ per satuan luas. Dalam sel periodik, deretan dipol ini
+menghasilkan medan listrik buatan di vakum dan potensial di kedua sisi vakum tidak sama. Koreksi dipol
+Bengtsson~\cite{Bengtsson1999} menambahkan potensial gergaji (\eng{sawtooth}) yang menetralkan medan di
+vakum. Di QE:
+\begin{qeinput}{koreksi dipol pada \&CONTROL dan \&SYSTEM}
+&CONTROL
+  tefield  = .true.
+  dipfield = .true.
+/
+&SYSTEM
+  edir    = 3        ! arah z
+  emaxpos = 0.90     ! posisi maksimum gergaji (fraksi c), harus di vakum
+  eopreg  = 0.05     ! lebar daerah turunnya potensial (fraksi c)
+  eamp    = 0.0      ! tanpa medan eksternal tambahan
+/
+\end{qeinput}
+Daerah $[\kw{emaxpos}, \kw{emaxpos}+\kw{eopreg}]$ harus terletak di vakum, jauh dari atom mana pun. Pada
+\cref{part:ads}, lapisan diletakkan pada $z=\SI{6}{\angstrom}$ dalam sel $c=\SI{20}{\angstrom}$ sehingga
+daerah tersebut berada di $z=18$--\SI{19}{\angstrom}.
+
+\section{Pemotongan Coulomb 2D}
+
+Alternatif yang lebih bersih adalah memotong interaksi Coulomb pada arah $z$ sehingga lapisan-lapisan
+bayangan tidak saling berinteraksi sama sekali~\cite{Sohier2017}. Di QE ini diaktifkan dengan
+\kw{assume_isolated = '2D'}. Teknik ini penting untuk sistem bermuatan, lapisan dengan \eng{gate}, dan
+perhitungan fonon atau respons dielektrik 2D. Syaratnya, menurut dokumentasi QE: tinggi sel minimal dua
+kali tebal lapisan (termasuk awan elektronnya). Untuk energi adsorpsi molekul netral dengan koreksi dipol,
+kedua pendekatan memberikan hasil yang praktis sama.
+
+\begin{latihan}
+\item Dengan data \code{qe/graphene/vac\_c*.out}, buat plot energi Fermi (\texttt{the Fermi energy is})
+  terhadap $c$. Mengapa nilainya berubah meski energi total sudah konvergen?
+\item Hitung fungsi kerja graphene dengan $c=\SI{10}{\angstrom}$ dan $c=\SI{30}{\angstrom}$. Seberapa besar
+  perbedaannya?
+\item Konversikan tekanan yang dicetak QE untuk graphene menjadi tegangan 2D dalam N/m.
+\item Jelaskan mengapa \kw{plot_num = 11} (bukan potensial total) dipakai untuk menentukan tingkat vakum.
+\end{latihan}

@@ -1,0 +1,163 @@
+\chapter{Graphene}\label{ch:graphene}
+
+\begin{intisari}[Tujuan bab]
+Menghitung struktur, struktur pita, DOS/PDOS, dan kecepatan Fermi graphene dengan QE. Pembaca juga akan mempelajari asal
+kerucut Dirac dan membandingkan hasil DFT dengan model \eng{tight-binding} tetangga terdekat.
+\end{intisari}
+
+Graphene adalah satu lapisan atom karbon yang tersusun dalam kisi sarang lebah. Sejak isolasinya
+pada 2004~\cite{Novoselov2004}, graphene menjadi material 2D paling banyak dipelajari karena elektron
+di dekat tingkat Fermi berperilaku seperti fermion Dirac tak bermassa~\cite{Novoselov2005,CastroNeto2009}.
+Struktur pitanya sendiri sudah dihitung jauh sebelumnya oleh Wallace (1947)~\cite{Wallace1947} sebagai
+model untuk grafit.
+
+\section{Struktur kristal}
+
+Kisi sarang lebah bukan kisi Bravais. Struktur ini berupa kisi heksagonal dengan basis dua atom, A dan B
+(\cref{fig:honeycomb}). Dengan vektor primitif \cref{eq:hex}, posisi atom dalam koordinat kristal
+adalah A $=(\tfrac13,\tfrac23,0)$ dan B $=(\tfrac23,\tfrac13,0)$. Jarak C--C adalah $a/\sqrt3$.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[scale=0.9]
+\def\d{0.8}
+\foreach \i in {-2,...,2} \foreach \j in {-2,...,2} {
+  \pgfmathsetmacro{\x}{1.3856*(\i + 0.5*\j)}
+  \pgfmathsetmacro{\y}{1.2*\j}
+  \pgfmathsetmacro{\r}{sqrt(\x*\x+\y*\y)}
+  \ifdim \r pt < 3.0pt
+  \draw[black!40, thick] (\x,\y+\d) -- (\x,\y);
+  \draw[black!40, thick] (\x,\y) -- (\x+0.6928,\y-0.4);
+  \draw[black!40, thick] (\x,\y) -- (\x-0.6928,\y-0.4);
+  \fill[oiblue] (\x,\y+\d) circle (3pt);
+  \fill[oired] (\x,\y) circle (3pt);
+  \fi
+}
+\draw[-{Latex[length=2mm]}, very thick] (0,0) -- (1.3856,0) node[below right, font=\small] {$\mathbf a_1$};
+\draw[-{Latex[length=2mm]}, very thick] (0,0) -- (-0.6928,1.2) node[above left, font=\small] {$\mathbf a_2$};
+\draw[-{Latex[length=1.5mm]}, oigreen!70!black, thick] (0,0) -- (0,0.8) node[midway, right, font=\scriptsize] {$\bm\delta_1$};
+\draw[-{Latex[length=1.5mm]}, oigreen!70!black, thick] (0,0) -- (0.6928,-0.4) node[midway, below, font=\scriptsize] {$\bm\delta_2$};
+\draw[-{Latex[length=1.5mm]}, oigreen!70!black, thick] (0,0) -- (-0.6928,-0.4) node[midway, below, font=\scriptsize] {$\bm\delta_3$};
+\node[font=\small, anchor=west] at (3.6,0.9) {\textcolor{oired}{$\bullet$}\ subkisi A};
+\node[font=\small, anchor=west] at (3.6,0.4) {\textcolor{oiblue}{$\bullet$}\ subkisi B};
+\node[font=\small, anchor=west] at (3.6,-0.2) {$|\bm\delta_i| = a/\sqrt3 = \SI{\grdCC}{\angstrom}$};
+\node[font=\small, anchor=west] at (3.6,-0.7) {$a = \SI{\grA}{\angstrom}$ (PBE)};
+\end{tikzpicture}
+\caption{Kisi sarang lebah graphene dengan dua subkisi A (merah) dan B (biru). Vektor $\bm\delta_i$
+menghubungkan atom A ke tiga tetangga terdekatnya di subkisi B. Nilai $a$ dan jarak C--C adalah hasil
+relaksasi PBE dalam catatan ini.}
+\label{fig:honeycomb}
+\end{figure}
+
+\section{Input dan relaksasi}
+
+Perhitungan SCF graphene memakai pseudopotensial PAW C dari SSSP dengan cutoff \SI{45}{\Ry}.
+File input berikut berasal dari folder perhitungan dengan penyesuaian pada \kw{pseudo_dir} dan \kw{outdir}.
+\qefile{graphene_scf.in}
+\code{vc-relax} dengan \kw{cell_dofree = '2Dxy'}, dimulai dari $a=\SI{2.44}{\angstrom}$ (sengaja 1\% terlalu
+kecil), konvergen setelah \grVCsteps{} langkah BFGS ke $a=\SI{\grA}{\angstrom}$, sehingga
+$d_\mathrm{C-C}=\SI{\grdCC}{\angstrom}$. Nilai eksperimen untuk lapisan grafit adalah
+\SI{2.46}{\angstrom}. Hasil PBE sedikit lebih besar daripada nilai eksperimen.
+
+\section{Struktur pita dan DOS}
+
+\Cref{fig:gr-bands} memperlihatkan struktur pita dan DOS. Ciri-ciri utamanya:
+\begin{enumerate}
+\item \textbf{Pita $\sigma$} (biru) berasal dari hibrid $sp^2$ ($s$, $p_x$, $p_y$) yang membentuk ikatan kovalen
+  kuat dalam bidang. Pita ikat $\sigma$ berada jauh di bawah $\EF$ (puncaknya di Γ sekitar
+  \SI{-3}{\electronvolt}) dan pita antiikat $\sigma^*$ jauh di atas.
+\item \textbf{Pita $\pi$ dan $\pi^*$} (merah) berasal dari orbital $p_z$ yang tegak lurus bidang. Panel (b)
+  menegaskan hal ini: PDOS $p_z$ mendominasi seluruh rentang \SI{\pm 3}{\electronvolt} di sekitar $\EF$.
+\item \textbf{Titik Dirac}: pita $\pi$ dan $\pi^*$ bersentuhan tepat di titik K, tepat pada $\EF$. Graphene
+  adalah semimetal dengan celah nol.
+\item \textbf{Singularitas van Hove}: pita $\pi$ datar di titik M menghasilkan puncak tajam DOS pada
+  $\SI{\grPiMv}{\electronvolt}$ dan $\SI{\grPiMc}{\electronvolt}$ terhadap $\EF$.
+\item DOS menuju nol secara linear di $\EF$, ciri khas kerucut Dirac 2D.
+\end{enumerate}
+
+\begin{figure}[t]
+\centering
+\includegraphics{gr_bands_dos}
+\caption{(a) Struktur pita graphene (PBE) sepanjang Γ--M--K--Γ. Pita $\pi$ (merah) adalah dua pita yang
+bersentuhan di K. (b) DOS total dan PDOS karbon dari perhitungan \code{nscf} $90\times90\times1$
+(tetrahedron), dihaluskan dengan Gaussian \SI{0.05}{\electronvolt} untuk tampilan.}
+\label{fig:gr-bands}
+\end{figure}
+
+\begin{awas}[Grid titik-$\vk$ dan titik K]
+Karena DOS di $\EF$ nol dan pita berubah cepat di dekat K, grid $\vk$ yang tidak memuat K dapat
+salah menempatkan $\EF$. Untuk graphene gunakan grid Γ-sentris $N\times N\times1$ dengan $N$ kelipatan 3
+(misalnya $24\times24\times1$), ditambah \eng{smearing} kecil.
+\end{awas}
+
+\section{Kerucut Dirac dan kecepatan Fermi}
+
+Di sekitar titik K, untuk vektor gelombang relatif $\mathbf q = \vk - \mathbf K$ yang kecil, energi
+pita $\pi$ linear terhadap $|\mathbf q|$:
+\begin{equation}\label{eq:dirac}
+E_\pm(\mathbf q) \approx \pm\hbar v_\mathrm F|\mathbf q|.
+\end{equation}
+Untuk menentukan $v_\mathrm F$, kita menghitung pita dengan sangat rapat pada garis pendek
+(\SI{0.1}{\angstrom^{-1}}) dari K ke arah Γ dan ke arah M:
+\begin{qeinput}{graphene\_vf.in (kartu K\_POINTS)}
+K_POINTS crystal_b
+3
+  0.313333 0.313333 0.0  40 ! dari K ke arah G
+  0.333333 0.333333 0.0  40 ! K
+  0.353333 0.293333 0.0   1 ! dari K ke arah M
+\end{qeinput}
+Pencocokan linear setengah selisih $E_{\pi^*}-E_\pi$ untuk $|\mathbf q|<\SI{0.05}{\angstrom^{-1}}$
+menghasilkan $\hbar v_\mathrm F=\SI{\grhvF}{\electronvolt\angstrom}$, atau
+$v_\mathrm F = \SI{\grVF e6}{\metre\per\second}$ (\cref{fig:gr-dirac}a). Nilai eksperimen sekitar
+\SI{1.0e6}{\metre\per\second}~\cite{Novoselov2005,CastroNeto2009}. PBE meremehkan $v_\mathrm F$ sekitar
+15--20\% karena tidak menangkap renormalisasi akibat interaksi elektron--elektron jarak jauh. Perhitungan
+GW atau hibrida memperbaikinya.
+
+\begin{figure}[t]
+\centering
+\includegraphics{gr_dirac}
+\caption{(a) Pita $\pi$ (biru) dan $\pi^*$ (oranye) di sekitar titik K dari DFT (titik) dan fit linear
+$\pm\hbar v_\mathrm F|q|$ (garis). Sedikit perbedaan kemiringan ke arah Γ dan M adalah awal
+\eng{trigonal warping}. (b) Pita $\pi$ DFT sepanjang Γ--M--K--Γ dibandingkan model \eng{tight-binding}
+tetangga terdekat dengan $t$ ditentukan dari $v_\mathrm F$ DFT.}
+\label{fig:gr-dirac}
+\end{figure}
+
+\section{Perbandingan dengan model tight-binding}
+
+Model \eng{tight-binding} (TB) tetangga terdekat dengan satu orbital $p_z$ per atom memberikan
+Hamiltonian $2\times2$
+\begin{equation}
+H(\vk) = \begin{pmatrix} 0 & -t f(\vk) \\ -t f^*(\vk) & 0\end{pmatrix},\qquad
+f(\vk) = \sum_{i=1}^{3}\ee^{\ii\vk\cdot\bm\delta_i},
+\end{equation}
+dengan nilai eigen $E_\pm = \pm t|f(\vk)|$. Di titik K, $f=0$ sehingga kedua pita bersentuhan. Ekspansi di
+sekitar K menghasilkan \cref{eq:dirac} dengan
+\begin{equation}
+\hbar v_\mathrm F = \tfrac{3}{2}\,t\,d_\mathrm{C-C} = \tfrac{\sqrt3}{2}\,t\,a .
+\end{equation}
+Dari $v_\mathrm F$ DFT kita peroleh $t = \SI{\grT}{\electronvolt}$, tanpa parameter bebas lain.
+\Cref{fig:gr-dirac}b menunjukkan bahwa model ini sangat baik di sekitar K, tetapi gagal kuantitatif jauh
+dari K:
+\begin{itemize}
+  \item TB tetangga terdekat simetris elektron--lubang ($E_+=-E_-$). DFT tidak: di Γ pita $\pi$ berada di
+        \SI{\grPiGv}{\electronvolt} dan $\pi^*$ di \SI{\grPiGc}{\electronvolt}, sedangkan di M
+        \SI{\grPiMv}{\electronvolt} dan \SI{\grPiMc}{\electronvolt}.
+  \item Asimetri ini dapat ditangkap dengan menambahkan integral tumpang tindih $s$ dan tetangga ketiga.
+        Parameter TB yang lebih lengkap dapat diperoleh dengan mencocokkan pada pita DFT~\cite{Reich2002}.
+\end{itemize}
+
+\begin{intisari}[Pelajaran dari graphene]
+DFT dapat dipakai untuk mendapatkan parameter model efektif (TB, $\vk\cdot\mathbf p$) yang kemudian
+dipakai untuk sistem yang terlalu besar bagi DFT, misalnya pita nano atau graphene terpilin.
+\end{intisari}
+
+\begin{latihan}
+\item Turunkan $\hbar v_\mathrm F = \tfrac{\sqrt3}{2}ta$ dengan mengekspansikan $f(\vk)$ di sekitar K.
+\item Hitung DOS model TB tetangga terdekat secara numerik dan bandingkan dengan PDOS $p_z$ pada
+  \cref{fig:gr-bands}b. Di mana keduanya berbeda?
+\item Tambahkan integral tumpang tindih $s$ ke model TB, $E_\pm = \pm t|f|/(1\mp s|f|)$, dan cocokkan $t$ dan
+  $s$ terhadap pita DFT di Γ dan M.
+\item Hitung struktur pita graphene dengan \eng{supercell} $3\times3$. Ke mana titik K sel primitif
+  ``terlipat''? Apa akibatnya bagi grid-$\vk$ yang dipakai pada \cref{part:ads}?
+\end{latihan}

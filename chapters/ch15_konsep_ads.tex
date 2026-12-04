@@ -1,0 +1,249 @@
+\chapter{Konsep Perhitungan Adsorpsi}\label{ch:konsep-ads}
+
+\begin{intisari}[Tujuan bab]
+Mendefinisikan energi adsorpsi dan memilih keadaan acuan, situs adsorpsi, ukuran
+\eng{supercell}, dan parameter numerik. Pembaca juga akan mempelajari cara menganalisis ikatan melalui selisih kerapatan muatan,
+transfer muatan, PDOS, dan energi bebas adsorpsi hidrogen.
+\end{intisari}
+
+Adsorpsi molekul pada permukaan adalah langkah pertama dalam katalisis heterogen, penginderaan gas, dan
+banyak proses elektrokimia. Material 2D sangat menarik untuk aplikasi ini karena \emph{seluruh} atomnya
+adalah atom permukaan. Pada bab ini dan dua bab berikutnya kita mempelajari adsorpsi tiga spesies
+representatif:
+\begin{itemize}
+  \item \textbf{H}: intermediat reaksi evolusi hidrogen (HER), $\ce{2H+ + 2e- -> H2}$;
+  \item \textbf{\ce{H2O}}: molekul polar tertutup (\eng{closed shell}), selalu ada di lingkungan riil;
+  \item \textbf{\ce{NO2}}: radikal dengan satu elektron tak berpasangan, gas pencemar yang menjadi target
+        utama sensor berbasis graphene dan \MoS{}~\cite{Schedin2007}.
+\end{itemize}
+
+\section{Energi adsorpsi}
+
+Energi adsorpsi didefinisikan sebagai
+\begin{equation}\label{eq:eads}
+\Eads = E_\mathrm{slab+mol} - E_\mathrm{slab} - E_\mathrm{mol},
+\end{equation}
+dengan ketiga energi total dihitung pada geometri teroptimasi masing-masing. Dengan konvensi ini,
+$\Eads<0$ berarti adsorpsi menguntungkan. Hal-hal yang perlu diperhatikan:
+\begin{enumerate}
+  \item \textbf{Parameter numerik identik.} Ketiga perhitungan harus memakai fungsional, pseudopotensial,
+        $\Ecut$, dan koreksi vdW yang sama. Agar galat basis gelombang bidang juga sama, sangat dianjurkan
+        memakai sel yang sama untuk molekul bebas.
+  \item \textbf{Keadaan acuan.} Untuk H, ada dua pilihan yang menjawab pertanyaan berbeda:
+  \begin{align}
+    \Delta E_\mathrm H &= E_\mathrm{slab+H} - E_\mathrm{slab} - \tfrac12E_{\ce{H2}}
+      && \text{(relatif terhadap gas \ce{H2}; relevan untuk HER)}, \label{eq:dEH}\\
+    E_\mathrm b(\mathrm H) &= E_\mathrm{slab+H} - E_\mathrm{slab} - E_{\ce{H}}
+      && \text{(relatif terhadap atom H; ``energi ikat'')}.
+  \end{align}
+  Keduanya berbeda sebesar setengah energi ikat \ce{H2} (energi ikat \ce{H2} eksperimen sekitar
+  \SI{4.5}{\electronvolt}, sehingga selisihnya sekitar \SI{2.2}{\electronvolt}).
+  \item \textbf{Spin.} Atom H dan \ce{NO2} bebas memiliki satu elektron tak berpasangan. Perhitungannya
+        harus \eng{spin-polarized} (\kw{nspin = 2}). Kesalahan ini sering menghasilkan galat ratusan meV.
+  \item \textbf{Dispersi.} Fisisorpsi molekul seperti \ce{H2O} didominasi gaya van der Waals. Tanpa
+        koreksi vdW, PBE meremehkan $\Eads$ secara drastis (\cref{sec:vdw}).
+  \item \textbf{Tidak ada BSSE.} Berbeda dengan basis orbital atomik, basis gelombang bidang tidak
+        bergantung pada posisi atom, sehingga tidak ada \eng{basis set superposition error}.
+\end{enumerate}
+
+\section{Supercell dan cakupan}
+
+Molekul teradsorpsi diletakkan dalam \eng{supercell} lateral $n\times n$ dari sel primitif. Ukuran
+\eng{supercell} menentukan \emph{cakupan} (\eng{coverage}) $\theta$, yaitu jumlah adsorbat per atom
+permukaan, dan jarak antara molekul dan bayangannya. Untuk \eng{supercell} yang kecil, interaksi lateral
+(elektrostatik, elastik, dan elektronik) ikut masuk ke dalam $\Eads$. \Cref{tab:supercell} merangkum
+model yang dipakai di catatan ini.
+
+\begin{table}[t]
+\centering
+\caption{Model \eng{supercell} untuk perhitungan adsorpsi. Jarak antarbayangan adalah panjang vektor
+kisi \eng{supercell}.}
+\label{tab:supercell}
+\small
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Substrat & \eng{Supercell} & Atom substrat & Jarak antarbayangan (Å) & Grid-$\vk$ \\
+\midrule
+graphene & $4\times4$ & 32 C & \adsLgr & $6\times6\times1$ \\
+\MoS{} & $3\times3$ & 9 Mo + 18 S & \adsLmo & $4\times4\times1$ \\
+\MoS{} + vakansi S & $3\times3$ & 9 Mo + 17 S & \adsLmo & $4\times4\times1$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{awas}[Keterbatasan model di catatan ini]
+\eng{Supercell} $3\times3$ untuk \MoS{} cukup kecil: jarak antarvakansi hanya \SI{\adsLmo}{\angstrom},
+sehingga keadaan cacat saling tumpang tindih dan membentuk pita dengan dispersi yang tidak fisis
+(\cref{ch:ads-mos2}). Penelitian umumnya memakai $4\times4$ hingga $6\times6$. Pilihan $3\times3$ di sini
+semata-mata karena keterbatasan sumber daya (2 core). Perhitungan dapat
+diulang dengan \eng{supercell} yang lebih besar.
+\end{awas}
+
+\section{Situs adsorpsi}
+
+Sebelum melakukan relaksasi, kita perlu menebak situs awal. Situs dengan simetri tinggi pada
+permukaan heksagonal ditunjukkan pada \cref{fig:sites}. Karena relaksasi mencari minimum lokal, sebaiknya
+setiap situs dan orientasi molekul yang masuk akal dicoba. Dari semua hasil relaksasi, pilih konfigurasi adsorpsi dengan energi terendah.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[scale=0.95]
+% ---------- graphene
+\begin{scope}
+\foreach \i in {-2,...,2} \foreach \j in {-1,...,1} {
+  \pgfmathsetmacro{\x}{1.3856*(\i + 0.5*\j)}
+  \pgfmathsetmacro{\y}{1.2*\j}
+  \draw[black!35, thick] (\x,\y+0.8) -- (\x,\y) -- (\x+0.6928,\y-0.4) (\x,\y) -- (\x-0.6928,\y-0.4);
+  \fill[black!70] (\x,\y+0.8) circle (2.4pt);
+  \fill[black!70] (\x,\y) circle (2.4pt);
+}
+\node[circle, draw=oired, very thick, minimum size=9pt, inner sep=0] at (0,0) {};
+\node[font=\scriptsize, oired, anchor=north] at (0,-0.12) {top (T)};
+\node[circle, draw=oiblue, very thick, minimum size=9pt, inner sep=0] at (0.3464,-0.2) {};
+\node[font=\scriptsize, oiblue, anchor=north west] at (0.40,-0.25) {bridge (B)};
+\node[circle, draw=oigreen!70!black, very thick, minimum size=9pt, inner sep=0] at (0.6928,0.4) {};
+\node[font=\scriptsize, oigreen!70!black, anchor=south] at (0.6928,0.55) {hollow (H)};
+\node[font=\small] at (0,-2.2) {(a) graphene};
+\end{scope}
+% ---------- MoS2
+\begin{scope}[shift={(7.4,0)}]
+\foreach \i in {-2,...,2} \foreach \j in {-1,...,1} {
+  \pgfmathsetmacro{\x}{1.3856*(\i + 0.5*\j)}
+  \pgfmathsetmacro{\y}{1.2*\j}
+  \draw[black!25] (\x,\y) -- (\x+0.6928,\y+0.4) (\x,\y) -- (\x,\y-0.8) (\x,\y) -- (\x-0.6928,\y+0.4);
+  \fill[oiyellow!80!black] (\x,\y-0.8) circle (2.8pt);
+  \fill[oipurple] (\x,\y) circle (3.4pt);
+}
+\node[circle, draw=oired, very thick, minimum size=10pt, inner sep=0] at (0.6928,0.4) {};
+\node[font=\scriptsize, oired, anchor=south] at (0.6928,0.55) {S-top};
+\node[circle, draw=oiblue, very thick, minimum size=11pt, inner sep=0] at (0,0) {};
+\node[font=\scriptsize, oiblue, anchor=north east] at (-0.08,-0.1) {Mo-top};
+\node[circle, draw=oigreen!70!black, very thick, minimum size=9pt, inner sep=0] at (0.6928,-0.4) {};
+\node[font=\scriptsize, oigreen!70!black, anchor=north west] at (0.75,-0.45) {hollow};
+\node[font=\small, anchor=west] at (2.4,1.4) {\textcolor{oipurple}{$\bullet$} Mo};
+\node[font=\small, anchor=west] at (2.4,0.9) {\textcolor{oiyellow!80!black}{$\bullet$} S (atas)};
+\node[font=\small] at (0,-2.2) {(b) \MoS{} (tampak atas)};
+\end{scope}
+\end{tikzpicture}
+\caption{Situs adsorpsi bersimetri tinggi. (a) Graphene: di atas atom C (top), di atas ikatan C--C
+(bridge), dan di atas pusat heksagon (hollow). (b) \MoS{}: di atas atom S lapisan atas (S-top), di atas
+atom Mo (Mo-top), dan di atas pusat heksagon (hollow). Pada \MoS{} dengan vakansi, situs tambahan adalah
+posisi atom S yang hilang.}
+\label{fig:sites}
+\end{figure}
+
+\section{Rencana pengaturan numerik untuk Bagian IV}
+
+\begin{awas}[Status Bagian IV]
+Berbeda dengan Bagian I--III, Bab~\ref{ch:konsep-ads}--\ref{ch:ads-mos2} \emph{tidak} memuat hasil perhitungan.
+Isinya adalah rencana perhitungan yang lengkap: struktur, input QE, skrip Python, urutan langkah, dan cara
+menganalisis serta memeriksa hasil. Dalam proyek perhitungan lengkap (\cref{app:reproduksi}), skrip yang dirujuk berada di folder \texttt{scripts/}. Pada mesin 2 core, seluruh rangkaian diperkirakan memakan waktu sekitar
+sepuluh jam. Waktu perhitungan diperkirakan lebih singkat pada klaster dengan puluhan core.
+\end{awas}
+
+\begin{catatan}[Pengaturan bersama (\texttt{scripts/calc\_ads.py})]
+\begin{itemize}[leftmargin=*]
+  \item PBE + D3(BJ) (\kw{vdw_corr = 'dft-d3'}, \kw{dftd3_version = 4}) dengan pseudopotensial SSSP efficiency 1.3.0.
+  \item \kw{ecutwfc} = \SI{35}{\Ry}, \kw{ecutrho} = \SI{280}{\Ry}, \emph{setelah} diuji (lihat di bawah). Untuk
+        hasil penelitian gunakan cutoff SSSP penuh (\SI{60}{\Ry}/\SI{480}{\Ry} bila ada H atau N).
+  \item Tinggi sel $c=\SI{17}{\angstrom}$, substrat pada $z=\SI{5}{\angstrom}$. Koreksi dipol diterapkan pada $z/c\in[0.90,0.95]$.
+  \item Grid-$\vk$: $3\times3\times1$ untuk graphene $4\times4$ (memuat titik K sel primitif),
+        $2\times2\times1$ untuk \MoS{} $3\times3$ (titik K sel primitif terlipat ke Γ).
+  \item \eng{Smearing} Marzari--Vanderbilt \SI{0.01}{\Ry} untuk substrat. Untuk molekul bebas, lakukan perhitungan di titik Γ dengan
+        okupasi tetap dan \kw{tot_magnetization = 1} untuk H dan \ce{NO2}.
+  \item Spin terpolarisasi untuk semua sistem yang mengandung atom H atau \ce{NO2}.
+  \item Relaksasi BFGS untuk adsorbat dan atom substrat dalam radius lateral \SI{3.6}{\angstrom} dari situs. Atom
+        lain dibekukan (\texttt{0 0 0}). \kw{forc_conv_thr} $=10^{-3}$~Ry/bohr.
+  \item \kw{mixing_beta = 0.3}, \kw{mixing_mode = 'local-TF'}.
+  \item Molekul bebas dihitung dalam sel yang sama dengan substratnya.
+\end{itemize}
+\end{catatan}
+
+\paragraph{Langkah 0: uji cutoff untuk energi adsorpsi.} SSSP menganjurkan \SI{60}{\Ry} untuk H dan N, tetapi
+biaya \eng{supercell} pada \SI{60}{\Ry} kira-kira dua kali lipat biaya pada \SI{35}{\Ry}. Karena yang dibutuhkan
+adalah \emph{selisih} energi, ujilah konvergensi $\Eads$ pada model kecil (\eng{supercell} $2\times2$, geometri
+dibekukan) dengan \kw{ecutwfc} = 30, 35, 45, dan 60~Ry. Skrip \code{scripts/calc\_ads\_ecut.py} menjalankan
+uji ini untuk H/graphene, \ce{NO2}/graphene, H/\MoS{}, dan \ce{H2O}/\MoS{}, lalu menulis tabel
+(\cref{tab:ecut-ads}). Kriteria praktis: bila $|\Eads(35)-\Eads(60)|$ di bawah sekitar \SI{20}{\milli\electronvolt}
+sementara energi total masing-masing berubah beberapa eV, pembatalan galat (\eng{error cancellation}) bekerja
+dan \SI{35}{\Ry} memadai untuk tujuan pembelajaran.
+
+\begin{table}[t]
+\centering
+\caption{Format tabel uji cutoff yang dihasilkan \code{calc\_ads\_ecut.py}: $\Eads$ (eV) pada empat cutoff
+(Ry), selisih antara \SI{35}{\Ry} dan \SI{60}{\Ry}, dan perubahan energi total sistem gabungan.}
+\label{tab:ecut-ads}
+\small
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Sistem & 30 & 35 & 45 & 60 & $\Delta_{35-60}$ (meV) & $\Delta E_\mathrm{tot}$ (eV) \\
+\midrule
+H/graphene ($2\times2$) & \ldots & \ldots & \ldots & \ldots & \ldots & \ldots \\
+\ce{NO2}/graphene ($2\times2$) & \ldots & \ldots & \ldots & \ldots & \ldots & \ldots \\
+H/\MoS{} ($2\times2$) & \ldots & \ldots & \ldots & \ldots & \ldots & \ldots \\
+\ce{H2O}/\MoS{} ($2\times2$) & \ldots & \ldots & \ldots & \ldots & \ldots & \ldots \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Menganalisis ikatan}
+
+\paragraph{Selisih kerapatan muatan.} Redistribusi elektron akibat adsorpsi divisualisasikan dengan
+\begin{equation}\label{eq:drho}
+\Delta\rho(\vr) = \rho_\mathrm{slab+mol}(\vr) - \rho_\mathrm{slab}(\vr) - \rho_\mathrm{mol}(\vr),
+\end{equation}
+dengan ketiga kerapatan dihitung pada \emph{geometri yang sama} seperti pada sistem gabungan. Untuk menghitung kerapatan substrat, hilangkan molekul.
+Untuk menghitung kerapatan molekul, hilangkan substrat. Untuk lapisan 2D, rata-rata bidang
+$\Delta\bar\rho(z)=\frac1A\iint\Delta\rho\dd x\dd y$ dan integral kumulatifnya
+\begin{equation}\label{eq:dQ}
+\Delta Q(z) = \int_{-\infty}^{z}\Delta\bar\rho(z')A\dd z'
+\end{equation}
+memberikan gambaran sederhana: nilai $\Delta Q$ di bidang antara substrat dan molekul adalah perkiraan
+jumlah elektron yang berpindah. Semua kerapatan diperoleh dengan \code{pp.x} (\kw{plot_num = 0}) lalu
+diproses dengan Python.
+
+\paragraph{Muatan Löwdin.} \code{projwfc.x} mencetak muatan Löwdin~\cite{Lowdin1950} per atom. Perubahan muatan
+total atom-atom molekul memberi perkiraan kedua tentang transfer muatan. Metode lain yang populer adalah
+analisis Bader~\cite{Henkelman2006}. Setiap metode partisi muatan bergantung pada cara membagi kerapatan elektron, sehingga
+yang penting adalah tanda dan kecenderungannya.
+
+\paragraph{PDOS.} Proyeksi pada orbital molekul menunjukkan apakah orbital molekul berhibridisasi dengan
+pita substrat (kemisorpsi) atau tetap tajam dan hanya bergeser (fisisorpsi), serta di mana orbital
+tersebut berada relatif terhadap $\EF$.
+
+\section{Energi bebas adsorpsi hidrogen}\label{sec:dGH}
+
+Untuk HER pada pH 0 dan potensial \SI{0}{\volt} terhadap elektroda hidrogen standar, Nørskov dan
+rekan~\cite{Norskov2005} menunjukkan bahwa aktivitas katalis berkorelasi dengan energi bebas adsorpsi
+hidrogen
+\begin{equation}\label{eq:dGH}
+\Delta G_\mathrm H = \Delta E_\mathrm H + \Delta E_\mathrm{ZPE} - T\Delta S_\mathrm H
+\approx \Delta E_\mathrm H + \SI{0.24}{\electronvolt},
+\end{equation}
+dengan $\Delta E_\mathrm H$ dari \cref{eq:dEH}. Suku koreksi \SI{0.24}{\electronvolt} merangkum perubahan energi
+titik nol dan hilangnya entropi translasi setengah molekul \ce{H2}. Nilai ini cukup seragam untuk banyak
+permukaan. Katalis ideal memiliki $\Delta G_\mathrm H\approx0$: H tidak terikat terlalu lemah (sulit
+diadsorpsi) dan tidak terlalu kuat (sulit dilepas). Nilai $\Delta G_\mathrm H$ mendekati nol pada logam Pt dan juga pada tepi \MoS{}. Sifat tepi ini
+menjelaskan aktivitas HER nanopartikel \MoS{}~\cite{Hinnemann2005}. Bidang basal \MoS{} sebaliknya
+sangat inert, tetapi vakansi S dapat mengaktifkannya~\cite{Li2016}. Kita akan menguji hal ini pada
+\cref{ch:ads-mos2}.
+
+\section{Alur kerja}
+Skrip \code{scripts/calc\_ads.py} mengikuti alur berikut. Setiap langkah dapat dijalankan terpisah
+(misalnya \texttt{python calc\_ads.py sub mol gr}).
+\begin{enumerate}
+  \item Relaksasi substrat bersih dalam \eng{supercell}.
+  \item Relaksasi molekul bebas dalam sel yang sama.
+  \item Untuk setiap situs/orientasi awal: relaksasi sistem gabungan.
+  \item Hitung $\Eads$ (\cref{eq:eads}), lalu pilih konfigurasi dengan energi terendah.
+  \item Analisis: geometri (jarak ikatan, tinggi adsorpsi), $\Delta\rho$, $\Delta Q$, Löwdin, PDOS, momen magnetik.
+\end{enumerate}
+
+\begin{latihan}
+\item Tunjukkan bahwa $E_\mathrm b(\mathrm H) - \Delta E_\mathrm H = \tfrac12E_{\ce{H2}} - E_{\ce{H}}$ dan hitung
+  nilainya dari file output molekul bebas.
+\item Hitung cakupan $\theta$ (per atom C atau per atom S permukaan) untuk setiap model pada \cref{tab:supercell}.
+\item Mengapa molekul bebas sebaiknya dihitung di sel yang sama dengan substrat, bukan di kotak kubik besar?
+\item Jelaskan mengapa \ce{NO2} bebas harus dihitung dengan \kw{nspin = 2}. Berapa momen magnetik yang
+  diharapkan?
+\end{latihan}

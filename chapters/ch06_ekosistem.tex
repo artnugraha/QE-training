@@ -1,0 +1,136 @@
+\chapter{Ekosistem Quantum ESPRESSO}\label{ch:ekosistem}
+
+\begin{intisari}[Tujuan bab]
+Mengenal program-program utama dalam paket Quantum ESPRESSO, alur kerja umum suatu perhitungan,
+cara menginstal dan menjalankannya secara paralel, serta organisasi folder yang baik.
+\end{intisari}
+
+\section{Apa itu Quantum ESPRESSO?}
+
+Quantum ESPRESSO (\emph{opEn-Source Package for Research in Electronic Structure, Simulation, and
+Optimization}, disingkat QE) adalah kumpulan program sumber terbuka (lisensi GPL) untuk perhitungan struktur
+elektronik berbasis DFT, gelombang bidang, dan pseudopotensial~\cite{Giannozzi2009,Giannozzi2017,Giannozzi2020}.
+Perhitungan dalam catatan ini memakai versi 7.6. Program-program utama yang akan kita gunakan:
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+Program & Fungsi \\
+\midrule
+\code{pw.x}      & PWscf: SCF, NSCF, struktur pita, relaksasi (\code{relax}, \code{vc-relax}), dinamika molekul \\
+\code{bands.x}   & menyusun ulang dan memberi label pita dari perhitungan \code{bands} \\
+\code{dos.x}     & rapat keadaan total (DOS) \\
+\code{projwfc.x} & proyeksi orbital atomik: PDOS, muatan Löwdin, \eng{fat bands} \\
+\code{pp.x}      & pascaproses besaran ruang riil: kerapatan, potensial, ELF, STM \\
+\code{average.x} & rata-rata bidang dan rata-rata makroskopik (misal untuk fungsi kerja) \\
+\code{ld1.x}     & program atom: membangkitkan dan menguji pseudopotensial \\
+\code{ph.x}      & teori gangguan fungsional kerapatan (fonon, konstanta dielektrik) \\
+\code{neb.x}     & \eng{nudged elastic band} untuk jalur reaksi dan energi aktivasi \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Alur kerja umum}
+
+Hampir semua perhitungan sifat elektronik mengikuti pola yang sama (\cref{fig:workflow}): (1) optimasi
+struktur, (2) perhitungan SCF untuk memperoleh kerapatan keadaan dasar, lalu (3) perhitungan
+\emph{non-self-consistent} (NSCF atau \code{bands}) yang memakai kerapatan tersebut untuk menghitung
+nilai eigen pada titik-$\vk$ lain, dan akhirnya (4) pascaproses.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[node distance=6mm and 7mm,
+  prog/.style={draw, rounded corners=2pt, fill=oiblue!8, font=\small, align=center, minimum height=9mm, minimum width=24mm},
+  post/.style={draw, rounded corners=2pt, fill=oigreen!10, font=\small, align=center, minimum height=9mm, minimum width=22mm},
+  res/.style={font=\footnotesize, align=center, text=black!70},
+  arr/.style={-{Latex[length=2mm]}, thick}]
+\node[prog] (relax) {\code{pw.x}\\\code{vc-relax}/\code{relax}};
+\node[prog, right=of relax] (scf) {\code{pw.x}\\\code{scf}};
+\node[prog, above right=4mm and 9mm of scf] (bands) {\code{pw.x}\\\code{bands}};
+\node[prog, below right=4mm and 9mm of scf] (nscf) {\code{pw.x}\\\code{nscf}};
+\node[post, right=of bands] (bx) {\code{bands.x}};
+\node[post, right=of nscf] (dos) {\code{dos.x}\\\code{projwfc.x}};
+\node[post, below=6mm of scf] (pp) {\code{pp.x}\\\code{average.x}};
+\node[res, right=4mm of bx] {struktur\\pita};
+\node[res, right=4mm of dos] {DOS,\\PDOS};
+\node[res, left=4mm of pp] {kerapatan,\\potensial,\\fungsi kerja};
+\node[res, below=2mm of relax] {geometri\\setimbang};
+\draw[arr] (relax) -- (scf);
+\draw[arr] (scf) -- (bands);
+\draw[arr] (scf) -- (nscf);
+\draw[arr] (bands) -- (bx);
+\draw[arr] (nscf) -- (dos);
+\draw[arr] (scf) -- (pp);
+\node[draw, dashed, black!50, rounded corners, fit=(scf)(bands)(nscf), inner sep=3pt, label={[font=\scriptsize, black!60]above:\texttt{outdir}/\texttt{prefix}.save}] {};
+\end{tikzpicture}
+\caption{Alur kerja umum perhitungan sifat elektronik dengan Quantum ESPRESSO. Perhitungan
+\code{bands} dan \code{nscf} membaca kerapatan dari folder \texttt{outdir/prefix.save} yang ditulis oleh
+perhitungan \code{scf}, sehingga \kw{prefix} dan \kw{outdir} harus sama.}
+\label{fig:workflow}
+\end{figure}
+
+\begin{awas}[Kesalahan klasik]
+Perhitungan \code{nscf}/\code{bands} \emph{menimpa} file fungsi gelombang di \texttt{prefix.save}. Jika
+setelah perhitungan \code{bands} Anda ingin menjalankan \code{projwfc.x} untuk PDOS, jalankan dulu
+\code{nscf} dengan grid seragam. Urutan yang aman: \code{scf} $\to$ \code{bands} $\to$ \code{bands.x}
+$\to$ \code{nscf} $\to$ \code{dos.x}/\code{projwfc.x}.
+\end{awas}
+
+\section{Instalasi}
+
+Ada beberapa cara menginstal QE. Untuk belajar di laptop atau server Linux, cara termudah adalah
+\code{conda} (dari kanal \texttt{conda-forge}):
+\begin{shell}
+conda create -n qe -c conda-forge qe
+conda activate qe
+pw.x -h        # cek bahwa program tersedia
+\end{shell}
+Untuk klaster komputasi, QE sebaiknya dikompilasi dari sumber dengan pustaka matematika yang
+dioptimalkan (MKL, OpenBLAS, FFTW, ScaLAPACK) dan MPI dari sistem:
+\begin{shell}
+git clone https://gitlab.com/QEF/q-e.git && cd q-e
+./configure  &&  make pw pp
+\end{shell}
+
+\section{Menjalankan secara paralel}
+
+QE dijalankan dengan MPI. Contoh untuk 2 proses (seperti semua perhitungan di catatan ini, yang
+dijalankan pada mesin 2 core dengan RAM 7~GB):
+\begin{shell}
+mpirun -np 2 pw.x -nk 2 -in si_scf.in > si_scf.out
+\end{shell}
+Opsi \code{-nk} (\eng{pools}) membagi titik-$\vk$ di antara kelompok proses. Paralelisasi atas
+titik-$\vk$ hampir sempurna skalanya, sehingga \code{-nk} sama dengan jumlah proses adalah pilihan
+yang baik bila jumlah titik-$\vk$ tak tereduksi cukup banyak dan memori mencukupi. Untuk sistem besar
+dengan sedikit titik-$\vk$ (misalnya \eng{supercell} adsorpsi), gunakan paralelisasi gelombang
+bidang/FFT (bawaan) dan, untuk ratusan proses, \code{-nd} (diagonalisasi ScaLAPACK).
+
+\begin{catatan}[Variabel lingkungan]
+Setel \texttt{export OMP\_NUM\_THREADS=1} bila memakai MPI murni, agar tidak terjadi \eng{oversubscription}
+(lebih banyak \eng{thread} daripada core).
+\end{catatan}
+
+\section{Organisasi folder dan reprodusibilitas}
+
+Kebiasaan yang baik sejak awal akan menghemat banyak waktu. Seluruh perhitungan di catatan ini
+disusun sebagai berikut:
+\begin{lstlisting}[style=bash, basicstyle=\ttfamily\footnotesize]
+dft-notes/
+  qe/pseudo/       # semua file UPF (dengan checksum)
+  qe/si/           # input (*.in) dan output (*.out) per bab
+  qe/graphene/  qe/mos2/  qe/ads/
+  scripts/         # Python: membuat input, menjalankan, membaca output, plot
+  data/            # angka hasil (JSON) yang dikutip di teks
+  latex/           # sumber catatan ini
+\end{lstlisting}
+Setiap angka di catatan ini dapat ditelusuri ke file output tertentu. File input dibuat oleh skrip
+Python (\code{scripts/qe\_tools.py}) sehingga parameter yang sama dipakai secara konsisten. Folder
+\texttt{outdir} (fungsi gelombang, bisa berukuran besar) diletakkan terpisah dan tidak diarsipkan.
+
+\begin{latihan}
+\item Instal QE di komputer Anda dan jalankan \code{pw.x} tanpa input. Pesan galat apa yang muncul?
+\item Jalankan perhitungan Si pada \cref{ch:input} dengan 1, 2, dan 4 proses MPI, dengan dan tanpa
+  \code{-nk}. Catat waktu \texttt{PWSCF WALL}. Jelaskan hasilnya.
+\item Mengapa perhitungan \code{nscf} tidak memerlukan kriteria konvergensi SCF?
+\end{latihan}
